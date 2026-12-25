@@ -1,0 +1,1381 @@
+
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF EDITOR — Free & Private Online PDF Converter</title>
+
+  <!-- Google Fonts: Inter for crisp UI & Noto Sans Malayalam for Malayalam language support -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN & Config -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Malayalam', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 8px 30px rgba(15, 23, 42, 0.06)',
+            'soft-dark': '0 8px 30px rgba(0, 0, 0, 0.35)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Client-side PDF & ZIP Libraries (100% browser-based, no backend required) -->
+  <!-- jsPDF: Images to PDF, Text to PDF & Compress PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <!-- pdf-lib: Merge, Split/Extract, Organize, Watermark, Editor & Rotate PDFs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
+  <!-- PDF.js: Render PDF pages to images & read page previews -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <!-- JSZip: Bundle converted images or split PDFs into a single downloadable ZIP file -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+
+  <style>
+    /* Subtle dot-grid background for modern visual depth */
+    .bg-pattern {
+      background-image: radial-gradient(rgba(99, 102, 241, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .dark .bg-pattern {
+      background-image: radial-gradient(rgba(129, 140, 248, 0.12) 1px, transparent 1px);
+    }
+
+    /* Smooth drag-over visual highlight */
+    .dropzone-active {
+      border-color: #4f46e5 !important;
+      background-color: rgba(79, 70, 229, 0.06) !important;
+      transform: scale(1.005);
+    }
+    .dark .dropzone-active {
+      border-color: #818cf8 !important;
+      background-color: rgba(129, 140, 248, 0.1) !important;
+    }
+
+    /* Smooth transition for panel switching */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-panel {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.6);
+    }
+
+    /* Loading spinner animation */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      animation: spin 0.75s linear infinite;
+    }
+
+    /* Intro screen reveal animation */
+    @keyframes introPop {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .intro-card-anim {
+      animation: introPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Ensure smooth touch drawing inside PDF Editor & Signature Pad */
+    .draw-surface {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden bg-slate-50 text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+  <!-- Background decorative aura -->
+  <div class="pointer-events-none fixed inset-0 -z-10 bg-pattern"></div>
+  <div class="pointer-events-none fixed -top-32 left-1/2 -z-10 h-96 w-[90vw] max-w-4xl -translate-x-1/2 rounded-full bg-gradient-to-tr from-indigo-500/15 via-violet-500/10 to-rose-500/15 blur-3xl"></div>
+
+  <!-- Official Welcome Introduction Splash Screen -->
+  <div id="introOverlay" role="dialog" aria-modal="true" aria-labelledby="introCreatorHeading" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-xl transition-all duration-500">
+    <div class="intro-card-anim relative w-full max-w-2xl overflow-hidden rounded-3xl border border-indigo-400/25 bg-gradient-to-br from-slate-900 via-indigo-950/95 to-slate-900 p-6 text-center text-white shadow-2xl sm:p-10">
+      <!-- Subtle glow blobs -->
+      <div class="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-indigo-500/25 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-20 -right-20 h-56 w-56 rounded-full bg-violet-500/25 blur-3xl"></div>
+
+      <div class="relative z-10 flex flex-col items-center">
+        <!-- Brand Emblem -->
+        <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/35">
+          <svg class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-6 4h4" />
+          </svg>
+        </div>
+
+        <span class="mb-3 inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-4 py-1 text-[11px] font-bold uppercase tracking-widest text-indigo-200">
+          <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
+          PDF EDITOR • Official Website
+        </span>
+
+        <!-- Required Creator Introduction -->
+        <h2 id="introCreatorHeading" class="mt-2 text-lg font-extrabold leading-snug tracking-tight text-white sm:text-2xl">
+          Created by<br />
+          <span class="bg-gradient-to-r from-amber-300 via-indigo-200 to-rose-300 bg-clip-text text-transparent">
+            Muhammed Muzammil KA in Muhatppuzha
+          </span>
+        </h2>
+
+        <p class="mt-3 text-sm font-medium leading-relaxed text-indigo-100/90 sm:text-base">
+          ഈ വെബ്‌സൈറ്റ് നിർമ്മിച്ചത് മുഹമ്മദ് മുസമ്മിൽ കെ എ (Muhatppuzha)
+        </p>
+
+        <!-- Feature Pills -->
+        <div class="mt-6 flex flex-wrap justify-center gap-2 text-[11px] font-semibold text-slate-200">
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">PDF Editor</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Image ↔ PDF</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Merge</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Split (All Modes)</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Compress</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Organize</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Watermark</span>
+        </div>
+
+        <!-- Enter Button -->
+        <button id="enterSiteBtn" type="button" class="mt-8 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 via-violet-500 to-rose-500 px-8 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-indigo-600/35 transition hover:brightness-110 active:scale-95 sm:text-base">
+          <span data-i18n="enterBtn">Enter PDF EDITOR</span>
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+
+        <p class="mt-3 text-[11px] text-slate-400">100% Free • Zero Watermarks • 100% Private Browser Processing</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-lg transition-colors dark:border-slate-800/80 dark:bg-slate-950/85">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <!-- Brand Identity: PDF EDITOR -->
+      <a href="#top" class="flex items-center gap-2.5 focus:outline-none">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-6 4h4" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <span class="block text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">PDF <span class="text-indigo-600 dark:text-indigo-400">EDITOR</span></span>
+          <span class="hidden text-[11px] font-medium text-slate-500 sm:block dark:text-slate-400" data-i18n="brandTag">Free & Private PDF Studio</span>
+        </div>
+      </a>
+
+      <!-- Right Controls: Privacy Badge, Language Toggle, Dark Mode Toggle -->
+      <div class="flex items-center gap-2">
+        <span class="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 md:inline-flex dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span data-i18n="privateBadge">100% Browser Private</span>
+        </span>
+
+        <!-- EN / മലയാളം Switcher -->
+        <button id="langToggle" type="button" aria-label="Switch Language" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:text-indigo-400">
+          <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+          </svg>
+          <span id="langLabel">മലയാളം</span>
+        </button>
+
+        <!-- Light / Dark Theme Switcher -->
+        <button id="themeToggle" type="button" aria-label="Toggle Dark Mode" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:text-indigo-400">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg class="hidden h-4 w-4 dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg class="block h-4 w-4 dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="top" class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <!-- Hero Section -->
+    <section class="mx-auto mb-8 max-w-3xl text-center">
+      <!-- Permanent Creator Credit Banner (Always visible before tools) -->
+      <div class="mb-4 rounded-2xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50 via-white to-violet-50 px-4 py-3 text-center shadow-sm dark:border-indigo-800/70 dark:from-indigo-950/60 dark:via-slate-900 dark:to-violet-950/60">
+        <p class="text-xs font-extrabold tracking-wide text-indigo-800 sm:text-sm dark:text-indigo-200" data-i18n="creatorCreditEn">
+          Created by Muhammed Muzammil KA in Muhatppuzha
+        </p>
+        <p class="mt-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-400" data-i18n="creatorCreditMl">
+          മുഹമ്മദ് മുസമ്മിൽ കെ എ (Muhatppuzha) നിർമ്മിച്ച ഔദ്യോഗിക PDF EDITOR
+        </p>
+      </div>
+
+      <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/60 dark:text-emerald-300">
+        <span class="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+        <span data-i18n="heroBadge">Zero Uploads • Zero Watermarks • Free Forever</span>
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
+        <span data-i18n="heroTitle1">Every PDF tool you need,</span>
+        <span class="bg-gradient-to-r from-indigo-600 via-violet-600 to-rose-500 bg-clip-text text-transparent" data-i18n="heroTitle2">right in your browser</span>
+      </h1>
+      <p class="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400" data-i18n="heroSubtitle">
+        Edit PDFs, draw, sign, compress, merge, split, organize pages, watermark, convert images & text. All 100% free & private on your device.
+      </p>
+    </section>
+
+    <!-- Tool Selector Grid (10 Complete PDF Tools - 2x5 on Desktop, 2-col on Mobile) -->
+    <section aria-label="PDF Tools" class="mb-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-5">
+      <!-- Tool 1: PDF Editor -->
+      <button type="button" data-tool="editor" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-fuchsia-100 text-fuchsia-600 transition group-hover:scale-105 dark:bg-fuchsia-950/70 dark:text-fuchsia-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolEditor">PDF Editor</span>
+      </button>
+
+      <!-- Tool 2: Images to PDF -->
+      <button type="button" data-tool="img2pdf" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-rose-100 text-rose-600 transition group-hover:scale-105 dark:bg-rose-950/70 dark:text-rose-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolImg2Pdf">Images to PDF</span>
+      </button>
+
+      <!-- Tool 3: PDF to Images -->
+      <button type="button" data-tool="pdf2img" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 transition group-hover:scale-105 dark:bg-indigo-950/70 dark:text-indigo-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolPdf2Img">PDF to Images</span>
+      </button>
+
+      <!-- Tool 4: Merge PDF -->
+      <button type="button" data-tool="merge" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 transition group-hover:scale-105 dark:bg-emerald-950/70 dark:text-emerald-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolMerge">Merge PDF</span>
+      </button>
+
+      <!-- Tool 5: Split PDF (All Options) -->
+      <button type="button" data-tool="split" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-600 transition group-hover:scale-105 dark:bg-amber-950/70 dark:text-amber-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolSplit">Split PDF</span>
+      </button>
+
+      <!-- Tool 6: Compress PDF -->
+      <button type="button" data-tool="compress" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-teal-100 text-teal-600 transition group-hover:scale-105 dark:bg-teal-950/70 dark:text-teal-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolCompress">Compress PDF</span>
+      </button>
+
+      <!-- Tool 7: Organize Pages -->
+      <button type="button" data-tool="organize" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-orange-100 text-orange-600 transition group-hover:scale-105 dark:bg-orange-950/70 dark:text-orange-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolOrganize">Organize Pages</span>
+      </button>
+
+      <!-- Tool 8: Watermark & Page Numbers -->
+      <button type="button" data-tool="watermark" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-pink-100 text-pink-600 transition group-hover:scale-105 dark:bg-pink-950/70 dark:text-pink-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolWatermark">Watermark & #</span>
+      </button>
+
+      <!-- Tool 9: Text to PDF -->
+      <button type="button" data-tool="txt2pdf" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-600 transition group-hover:scale-105 dark:bg-sky-950/70 dark:text-sky-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolTxt2Pdf">Text to PDF</span>
+      </button>
+
+      <!-- Tool 10: Rotate PDF -->
+      <button type="button" data-tool="rotate" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-violet-600 transition group-hover:scale-105 dark:bg-violet-950/70 dark:text-violet-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolRotate">Rotate PDF</span>
+      </button>
+    </section>
+
+    <!-- Active Workspace Card -->
+    <section id="workspace" class="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-soft transition-colors sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:shadow-soft-dark">
+
+      <!-- =========================== -->
+      <!-- PANEL 0: FULL PDF EDITOR    -->
+      <!-- =========================== -->
+      <div id="panel-editor" class="tool-panel animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="editorTitle">Full PDF Editor</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="editorDesc">Add text (English & Malayalam), draw, highlight, whiteout, add signatures or images directly on any PDF page.</p>
+          </div>
+          <button type="button" id="edClearFileBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="edDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-fuchsia-400 hover:bg-fuchsia-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-fuchsia-500 dark:hover:bg-fuchsia-950/20">
+          <input id="edInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-fuchsia-100 text-fuchsia-600 dark:bg-fuchsia-950/70 dark:text-fuchsia-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf) — Edit, Sign & Download</p>
+        </div>
+
+        <div id="edWorkspace" class="mt-6 hidden space-y-4">
+          <!-- Editor Toolbar -->
+          <div class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/90 p-3.5 dark:border-slate-700 dark:bg-slate-800/70">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-ed-tool="pen" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">✏️ <span data-i18n="edPen">Draw</span></button>
+              <button type="button" data-ed-tool="highlight" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">🖍 <span data-i18n="edHighlight">Highlight</span></button>
+              <button type="button" data-ed-tool="text" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">T <span data-i18n="edText">Text</span></button>
+              <button type="button" data-ed-tool="whiteout" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">⬜ <span data-i18n="edWhiteout">Whiteout</span></button>
+              <button type="button" data-ed-tool="rect" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">▭ <span data-i18n="edBox">Box</span></button>
+              <button type="button" id="edOpenSignBtn" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-fuchsia-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">✒️ <span data-i18n="edSign">Sign</span></button>
+              <label class="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-fuchsia-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">
+                🖼️ <span data-i18n="edImage">Image</span>
+                <input id="edImgOverlayInput" type="file" accept="image/*" class="hidden" />
+              </label>
+
+              <div class="ml-auto flex items-center gap-2">
+                <button type="button" id="edUndoBtn" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">↩ Undo</button>
+                <button type="button" id="edClearPageBtn" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">Clear Page</button>
+              </div>
+            </div>
+
+            <!-- Contextual Options Bar -->
+            <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
+              <label class="flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
+                <span>Color</span>
+                <input id="edColor" type="color" value="#dc2626" class="h-8 w-10 cursor-pointer rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-600 dark:bg-slate-900" />
+              </label>
+              <label class="flex items-center gap-2 font-semibold text-slate-600 dark:text-slate-300">
+                <span>Size</span>
+                <input id="edSize" type="range" min="1" max="16" value="4" class="w-24 accent-fuchsia-600" />
+                <span id="edSizeVal" class="w-5 text-center">4</span>
+              </label>
+
+              <!-- Text Input Control -->
+              <div id="edTextBar" class="hidden flex-1 flex-wrap items-center gap-2">
+                <input id="edTextValue" type="text" placeholder="Type text to stamp (English/മലയാളം)..." class="min-w-[180px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-fuchsia-500 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+                <label class="flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
+                  <input id="edTextBold" type="checkbox" checked class="accent-fuchsia-600" /> Bold
+                </label>
+              </div>
+
+              <!-- Image/Signature Size Control -->
+              <div id="edStampBar" class="hidden items-center gap-2 rounded-xl bg-fuchsia-50 px-3 py-1.5 text-fuchsia-800 dark:bg-fuchsia-950/60 dark:text-fuchsia-200">
+                <span id="edStampLabel" class="font-bold">Tap page to place stamp</span>
+                <input id="edImgSize" type="range" min="8" max="60" value="25" class="w-20 accent-fuchsia-600" />
+                <button type="button" id="edCancelStampBtn" class="ml-1 font-bold underline">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Dual-Layer PDF Canvas Viewer -->
+          <div class="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-200/70 p-3 sm:p-5 dark:border-slate-700 dark:bg-slate-950">
+            <div class="mb-3 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <button type="button" id="edPrevPage" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">← Prev</button>
+                <span id="edPageInfo" class="font-bold text-slate-800 dark:text-slate-200">Page 1 / 1</span>
+                <button type="button" id="edNextPage" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">Next →</button>
+              </div>
+              <span id="edHintBar" class="font-medium text-slate-600 dark:text-slate-400">Draw directly on the page with mouse or finger</span>
+            </div>
+
+            <div class="relative w-full max-w-[820px] overflow-hidden rounded-xl bg-white shadow-xl">
+              <canvas id="edPdfCanvas" class="block h-auto w-full"></canvas>
+              <canvas id="edOverlayCanvas" class="draw-surface absolute inset-0 h-full w-full cursor-crosshair"></canvas>
+            </div>
+          </div>
+
+          <!-- Download Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <span id="edFileLabel" class="truncate text-sm font-medium text-slate-600 dark:text-slate-400"></span>
+            <button id="edDownloadBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-fuchsia-500/25 transition hover:from-fuchsia-500 hover:to-indigo-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="edSaveBtn">Save & Download Edited PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 1: IMAGES TO PDF      -->
+      <!-- =========================== -->
+      <div id="panel-img2pdf" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="img2pdfTitle">Images to PDF Converter</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="img2pdfDesc">Combine JPG, PNG, or WebP photos into a clean, downloadable PDF document.</p>
+          </div>
+          <button type="button" id="imgClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="imgDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-rose-400 hover:bg-rose-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-rose-500 dark:hover:bg-rose-950/20">
+          <input id="imgInput" type="file" accept="image/*" multiple class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropImages">Click or drop images here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">JPG, PNG, WebP (multiple files supported)</p>
+        </div>
+
+        <div id="imgControls" class="mt-6 hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p id="imgSummary" class="text-xs font-bold text-slate-600 dark:text-slate-300"></p>
+          </div>
+
+          <div id="imgPreviewGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"></div>
+
+          <div class="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div>
+              <label for="imgPageSize" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="pageSize">Page Size</label>
+              <select id="imgPageSize" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                <option value="a4" selected>A4</option>
+                <option value="letter">Letter</option>
+                <option value="fit" data-i18n="fitImage">Fit to Image Size</option>
+              </select>
+            </div>
+            <div>
+              <label for="imgOrientation" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="orientation">Orientation</label>
+              <select id="imgOrientation" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                <option value="auto" selected data-i18n="autoOrient">Auto (Match Image)</option>
+                <option value="portrait" data-i18n="portrait">Portrait</option>
+                <option value="landscape" data-i18n="landscape">Landscape</option>
+              </select>
+            </div>
+            <div>
+              <label for="imgMargin" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="margins">Margins</label>
+              <select id="imgMargin" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                <option value="10" selected data-i18n="marginSmall">Small (10 mm)</option>
+                <option value="0" data-i18n="marginNone">None (Full Bleed)</option>
+                <option value="20" data-i18n="marginLarge">Large (20 mm)</option>
+              </select>
+            </div>
+            <div>
+              <label for="imgOutputName" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">File Name</label>
+              <input id="imgOutputName" type="text" value="converted-images" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="imgConvertBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/25 transition hover:from-rose-500 hover:to-indigo-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="convertToPdf">Convert to PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 2: PDF TO IMAGES      -->
+      <!-- =========================== -->
+      <div id="panel-pdf2img" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="pdf2imgTitle">PDF to Images Converter</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="pdf2imgDesc">Export every page of a PDF as crisp PNG or JPG images. Download individually or as a ZIP.</p>
+          </div>
+          <button type="button" id="p2iClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="p2iDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/20">
+          <input id="p2iInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="p2iControls" class="mt-6 hidden space-y-5">
+          <div class="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p id="p2iFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="p2iFileMeta" class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300"></span>
+            </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="p2iFormat" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Format</label>
+                <select id="p2iFormat" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="image/png" selected>PNG (High Sharpness)</option>
+                  <option value="image/jpeg">JPG (Smaller Size)</option>
+                </select>
+              </div>
+              <div>
+                <label for="p2iScale" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Quality</label>
+                <select id="p2iScale" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="1.5" selected data-i18n="qualityStd">Standard (1.5x)</option>
+                  <option value="2.2" data-i18n="qualityHigh">High (2.2x)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <button id="p2iConvertBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95 disabled:opacity-60">
+              <span data-i18n="renderImages">Convert Pages</span>
+            </button>
+          </div>
+
+          <div id="p2iProgressWrap" class="hidden">
+            <div class="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
+              <span id="p2iProgressText">Rendering...</span>
+              <span id="p2iProgressPct">0%</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+              <div id="p2iProgressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-200"></div>
+            </div>
+          </div>
+
+          <div id="p2iResultBar" class="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 dark:border-emerald-800 dark:bg-emerald-950/50">
+            <span id="p2iResultCount" class="text-sm font-bold text-emerald-900 dark:text-emerald-200"></span>
+            <button id="p2iZipBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow hover:bg-emerald-500">
+              <span data-i18n="downloadZip">Download All (ZIP)</span>
+            </button>
+          </div>
+
+          <div id="p2iPreviewGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 3: MERGE PDF          -->
+      <!-- =========================== -->
+      <div id="panel-merge" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="mergeTitle">Merge Multiple PDFs</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="mergeDesc">Combine two or more PDF files in any order into a single document.</p>
+          </div>
+          <button type="button" id="mergeClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="mergeDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/20">
+          <input id="mergeInput" type="file" accept="application/pdf,.pdf" multiple class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdfs">Click or drop multiple PDF files here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400" data-i18n="mergeHint">Select 2 or more PDF files</p>
+        </div>
+
+        <div id="mergeControls" class="mt-6 hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p id="mergeSummary" class="text-xs font-bold text-slate-600 dark:text-slate-300"></p>
+          </div>
+
+          <ul id="mergeList" class="space-y-2.5"></ul>
+
+          <div class="flex flex-wrap items-end justify-between gap-4 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <div class="w-full sm:w-64">
+              <label for="mergeOutputName" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Output File Name</label>
+              <input id="mergeOutputName" type="text" value="merged-document" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+            </div>
+            <button id="mergeBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition hover:from-emerald-500 hover:to-teal-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="mergeAndDownload">Merge & Download</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 4: SPLIT / EXTRACT (ALL OPTIONS) -->
+      <!-- =========================== -->
+      <div id="panel-split" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="splitTitle">Split & Extract PDF (All Options)</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="splitDesc">Extract ranges, split every page into separate PDFs (ZIP), split by groups, or remove unwanted pages.</p>
+          </div>
+          <button type="button" id="splitClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-400" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="splitDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-amber-400 hover:bg-amber-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-amber-500 dark:hover:bg-amber-950/20">
+          <input id="splitInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950/70 dark:text-amber-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="splitControls" class="mt-6 hidden space-y-5">
+          <div class="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p id="splitFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="splitPageCount" class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950/80 dark:text-amber-300"></span>
+            </div>
+
+            <!-- 4 Split Mode Selector Buttons -->
+            <div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <button type="button" data-split-mode="extract" class="split-mode-btn rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">Extract Pages</button>
+              <button type="button" data-split-mode="every" class="split-mode-btn rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">Every Page (ZIP)</button>
+              <button type="button" data-split-mode="groups" class="split-mode-btn rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">Split Groups (ZIP)</button>
+              <button type="button" data-split-mode="remove" class="split-mode-btn rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">Remove Pages</button>
+            </div>
+
+            <!-- Mode Extract / Remove Input -->
+            <div id="splitRangeWrap">
+              <label id="splitInputLabel" for="splitRangeInput" class="mb-2 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="pageRangeLabel">Pages to Extract (e.g., 1-3, 5, 7)</label>
+              <input id="splitRangeInput" type="text" placeholder="1-3, 5" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" data-split-preset="first" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" data-i18n="presetFirst">First Page</button>
+                <button type="button" data-split-preset="last" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" data-i18n="presetLast">Last Page</button>
+                <button type="button" data-split-preset="odd" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" data-i18n="presetOdd">Odd Pages</button>
+                <button type="button" data-split-preset="even" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" data-i18n="presetEven">Even Pages</button>
+              </div>
+            </div>
+
+            <!-- Mode Every Page Hint -->
+            <div id="splitEveryHint" class="hidden rounded-xl bg-amber-100/70 p-3.5 text-xs font-medium text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+              Each page of your PDF will be saved as an individual PDF file inside a single downloadable ZIP archive.
+            </div>
+
+            <!-- Mode Groups Input -->
+            <div id="splitGroupsWrap" class="hidden space-y-3">
+              <div>
+                <label for="splitGroupsInput" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Separate groups with semicolon (e.g., 1-2; 3-4; 5)</label>
+                <input id="splitGroupsInput" type="text" placeholder="1-2; 3-4" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-semibold text-slate-600 dark:text-slate-300">Or split every</span>
+                <input id="splitEveryN" type="number" min="1" value="2" class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center font-bold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+                <span class="font-semibold text-slate-600 dark:text-slate-300">pages</span>
+                <button type="button" id="splitApplyEveryN" class="rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-white hover:bg-amber-400">Fill Groups</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="splitBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-amber-500/25 transition hover:from-amber-400 hover:to-orange-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span id="splitBtnLabel" data-i18n="extractAndDownload">Extract & Download PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 5: TEXT TO PDF        -->
+      <!-- =========================== -->
+      <div id="panel-txt2pdf" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="txt2pdfTitle">Text & Notes to PDF</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="txt2pdfDesc">Type or paste content (supports both English & Malayalam!) or load a .txt file to generate a clean PDF.</p>
+          </div>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-500">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span data-i18n="uploadTxt">Load .TXT File</span>
+            <input id="txtFileInput" type="file" accept=".txt,.md,text/plain" class="hidden" />
+          </label>
+        </div>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+              <label for="txtTitle" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="docTitle">Document Title (Optional)</label>
+              <input id="txtTitle" type="text" placeholder="e.g., Meeting Notes / Project Proposal" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
+            </div>
+            <div>
+              <label for="txtFontSize" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="fontSize">Font Size</label>
+              <select id="txtFontSize" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-sky-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white">
+                <option value="11">Small (11 pt)</option>
+                <option value="13" selected>Medium (13 pt)</option>
+                <option value="16">Large (16 pt)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="txtBody" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="docContent">Content</label>
+            <textarea id="txtBody" rows="9" placeholder="Write or paste your English or Malayalam text here..." class="w-full resize-y rounded-2xl border border-slate-300 bg-slate-50/50 p-4 text-sm leading-relaxed text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 dark:border-slate-600 dark:bg-slate-800/60 dark:text-white dark:focus:bg-slate-800"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <span id="txtCharCount" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 characters</span>
+            <button id="txtConvertBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-500/25 transition hover:from-sky-500 hover:to-indigo-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="generatePdf">Generate PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 6: ROTATE PDF         -->
+      <!-- =========================== -->
+      <div id="panel-rotate" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="rotateTitle">Rotate PDF Pages</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="rotateDesc">Fix upside-down or sideways scanned PDFs permanently in one click.</p>
+          </div>
+          <button type="button" id="rotClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-400" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="rotDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-violet-400 hover:bg-violet-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-violet-500 dark:hover:bg-violet-950/20">
+          <input id="rotInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-violet-600 dark:bg-violet-950/70 dark:text-violet-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="rotControls" class="mt-6 hidden space-y-5">
+          <div class="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p id="rotFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="rotPageCount" class="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 dark:bg-violet-950/80 dark:text-violet-300"></span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button type="button" data-angle="90" class="rot-angle-btn rounded-xl border-2 border-violet-500 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-700 transition dark:bg-violet-950/50 dark:text-violet-300">↻ 90° Right</button>
+              <button type="button" data-angle="180" class="rot-angle-btn rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">⟳ 180° Flip</button>
+              <button type="button" data-angle="270" class="rot-angle-btn rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">↺ 90° Left</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="rotBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-500/25 transition hover:from-violet-500 hover:to-purple-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="rotateAndDownload">Rotate & Download PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 7: COMPRESS PDF       -->
+      <!-- =========================== -->
+      <div id="panel-compress" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="compressTitle">Compress PDF File Size</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="compressDesc">Shrink large PDF files for email, WhatsApp, or online government uploads without uploading anywhere.</p>
+          </div>
+          <button type="button" id="compClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="compDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-teal-400 hover:bg-teal-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-teal-500 dark:hover:bg-teal-950/20">
+          <input id="compInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-100 text-teal-600 dark:bg-teal-950/70 dark:text-teal-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="compControls" class="mt-6 hidden space-y-5">
+          <div class="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p id="compFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="compOrigMeta" class="rounded-full bg-teal-100 px-3 py-1 text-xs font-bold text-teal-800 dark:bg-teal-950/80 dark:text-teal-300"></span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button type="button" data-comp-level="extreme" class="comp-level-btn rounded-xl border-2 border-slate-200 bg-white p-3.5 text-left transition dark:border-slate-700 dark:bg-slate-900">
+                <p class="text-sm font-bold text-slate-900 dark:text-white">Extreme</p>
+                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Smallest file size (best for upload limits)</p>
+              </button>
+              <button type="button" data-comp-level="recommended" class="comp-level-btn rounded-xl border-2 border-teal-500 bg-teal-50 p-3.5 text-left transition dark:bg-teal-950/50">
+                <p class="text-sm font-bold text-teal-800 dark:text-teal-200">Recommended</p>
+                <p class="mt-0.5 text-[11px] text-teal-700/80 dark:text-teal-300/80">Great balance of quality & size</p>
+              </button>
+              <button type="button" data-comp-level="high" class="comp-level-btn rounded-xl border-2 border-slate-200 bg-white p-3.5 text-left transition dark:border-slate-700 dark:bg-slate-900">
+                <p class="text-sm font-bold text-slate-900 dark:text-white">High Quality</p>
+                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Light compression, crisp text</p>
+              </button>
+            </div>
+
+            <label class="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <input id="compGrayscale" type="checkbox" class="h-4 w-4 accent-teal-600" />
+              Convert to Black & White (Grayscale) for extra size savings
+            </label>
+          </div>
+
+          <div id="compProgressWrap" class="hidden">
+            <div class="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
+              <span id="compProgressText">Compressing...</span>
+              <span id="compProgressPct">0%</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+              <div id="compProgressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-200"></div>
+            </div>
+          </div>
+
+          <div id="compResultCard" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 dark:border-emerald-800 dark:bg-emerald-950/50">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p class="text-sm font-bold text-emerald-900 dark:text-emerald-200" id="compResultTitle">Compression Complete!</p>
+                <p class="mt-1 text-xs font-medium text-emerald-800 dark:text-emerald-300" id="compResultStats"></p>
+              </div>
+              <button type="button" id="compDownloadAgainBtn" class="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-emerald-500">Download PDF</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="compBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-teal-500/25 transition hover:from-teal-500 hover:to-emerald-500 active:scale-95 disabled:opacity-60">
+              <span data-i18n="compressBtn">Compress & Download PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 8: ORGANIZE PAGES     -->
+      <!-- =========================== -->
+      <div id="panel-organize" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="orgTitle">Organize PDF Pages</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="orgDesc">Reorder pages, rotate individual pages, or remove unwanted pages visually.</p>
+          </div>
+          <button type="button" id="orgClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="orgDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-orange-400 hover:bg-orange-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-orange-500 dark:hover:bg-orange-950/20">
+          <input id="orgInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 dark:bg-orange-950/70 dark:text-orange-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="orgControls" class="mt-6 hidden space-y-5">
+          <p id="orgStatus" class="text-xs font-semibold text-slate-600 dark:text-slate-400"></p>
+          <div id="orgGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></div>
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="orgSaveBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-500 active:scale-95 disabled:opacity-60">
+              <span data-i18n="orgSaveBtn">Save & Download Organized PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 9: WATERMARK & #      -->
+      <!-- =========================== -->
+      <div id="panel-watermark" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="wmTitle">Watermark & Page Numbers</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="wmDesc">Add custom English/Malayalam watermark stamps and automatic page numbering to any PDF.</p>
+          </div>
+          <button type="button" id="wmClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="wmDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-pink-400 hover:bg-pink-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-pink-500 dark:hover:bg-pink-950/20">
+          <input id="wmInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-pink-100 text-pink-600 dark:bg-pink-950/70 dark:text-pink-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="wmControls" class="mt-6 hidden space-y-5">
+          <div class="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p id="wmFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="wmPageCount" class="rounded-full bg-pink-100 px-3 py-1 text-xs font-bold text-pink-800 dark:bg-pink-950/80 dark:text-pink-300"></span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="wmText" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Watermark Text (Optional)</label>
+                <input id="wmText" type="text" placeholder="e.g., CONFIDENTIAL or PDF EDITOR" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label for="wmLayout" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Pattern</label>
+                <select id="wmLayout" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="center">Center Diagonal</option>
+                  <option value="tile">Tiled Repeated Grid</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Color <input id="wmColor" type="color" value="#64748b" class="h-8 w-10 rounded-lg border border-slate-300 p-0.5" />
+                </label>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Opacity <input id="wmOpacity" type="range" min="10" max="80" value="28" class="w-24 accent-pink-600" />
+                  <span id="wmOpacityVal">28%</span>
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Size <input id="wmFontSize" type="range" min="24" max="110" value="58" class="w-24 accent-pink-600" />
+                </label>
+                <select id="wmAngle" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="-45">-45° Tilt</option>
+                  <option value="0">0° Straight</option>
+                  <option value="45">45° Tilt</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-4 dark:border-slate-700">
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
+                <input id="wmNumbersEnable" type="checkbox" checked class="h-4 w-4 accent-pink-600" />
+                Add Page Numbers
+              </label>
+              <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <select id="wmNumPos" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="bottom-center">Bottom Center</option>
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="top-right">Top Right</option>
+                </select>
+                <select id="wmNumFmt" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="page_of">Page 1 of N</option>
+                  <option value="slash">1 / N</option>
+                  <option value="num">1</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="wmApplyBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/25 transition hover:from-pink-500 hover:to-rose-500 active:scale-95 disabled:opacity-60">
+              <span data-i18n="wmApplyBtn">Apply & Download PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust & Benefits Section -->
+    <section class="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
+      <div class="rounded-2xl border border-slate-200/80 bg-white/80 p-5 dark:border-slate-800 dark:bg-slate-900/70">
+        <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="feat1Title">100% Local Privacy</h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="feat1Desc">All processing runs inside your browser. No files are uploaded to any server.</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white/80 p-5 dark:border-slate-800 dark:bg-slate-900/70">
+        <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="feat2Title">Fast & Unlimited</h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="feat2Desc">No daily conversion limits, no signup forms, and zero watermarks on your PDFs.</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white/80 p-5 dark:border-slate-800 dark:bg-slate-900/70">
+        <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="feat3Title">Mobile & Desktop Ready</h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="feat3Desc">Works smoothly on Android, iPhone, tablets, and laptops with free static hosting.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="mt-10 border-t border-slate-200/80 py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+    <p class="font-semibold text-slate-700 dark:text-slate-300">Created by Muhammed Muzammil KA in Muhatppuzha</p>
+    <p class="mt-1">© <span id="yearNow">2026</span> PDF EDITOR • <span data-i18n="footerNote">Free, Private, Client-Side PDF Converter</span> • <button id="replayIntroBtn" type="button" class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">View Intro</button></p>
+  </footer>
+
+  <!-- Signature Pad Modal (for PDF Editor) -->
+  <div id="sigModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Draw Your Signature</h3>
+        <button id="sigCloseBtn" type="button" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="overflow-hidden rounded-2xl border-2 border-dashed border-slate-300 bg-white">
+        <canvas id="sigCanvas" class="draw-surface block h-44 w-full"></canvas>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <input id="sigColor" type="color" value="#1e293b" class="h-8 w-9 rounded border border-slate-300" />
+          <button id="sigClearBtn" type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200">Clear</button>
+        </div>
+        <button id="sigUseBtn" type="button" class="rounded-xl bg-fuchsia-600 px-5 py-2 text-xs font-bold text-white shadow hover:bg-fuchsia-500">Use Signature</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Toast Notification Container -->
+  <div id="toastContainer" class="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[92vw] max-w-sm -translate-x-1/2 flex-col gap-2 sm:left-auto sm:right-5 sm:translate-x-0"></div>
+
+  <script>
+    // =========================================================
+    // 1. TRANSLATION DICTIONARY (English & Malayalam)
+    // =========================================================
+    const i18n = {
+      en: {
+        brandTag: 'Free & Private PDF Studio',
+        privateBadge: '100% Browser Private',
+        heroBadge: 'Zero Uploads • Zero Watermarks • Free Forever',
+        heroTitle1: 'Every PDF tool you need,',
+        heroTitle2: 'right in your browser',
+        heroSubtitle: 'Edit PDFs, draw, sign, compress, merge, split, organize pages, watermark, convert images & text. All 100% free & private on your device.',
+        toolImg2Pdf: 'Images to PDF',
+        toolPdf2Img: 'PDF to Images',
+        toolMerge: 'Merge PDF',
+        toolSplit: 'Split PDF',
+        toolTxt2Pdf: 'Text to PDF',
+        toolRotate: 'Rotate PDF',
+        clearAll: 'Clear All',
+        img2pdfTitle: 'Images to PDF Converter',
+        img2pdfDesc: 'Combine JPG, PNG, or WebP photos into a clean, downloadable PDF document.',
+        dropImages: 'Click or drop images here',
+        pageSize: 'Page Size',
+        fitImage: 'Fit to Image Size',
+        orientation: 'Orientation',
+        portrait: 'Portrait',
+        landscape: 'Landscape',
+        autoOrient: 'Auto (Match Image)',
+        margins: 'Margins',
+        marginSmall: 'Small (10 mm)',
+        marginNone: 'None (Full Bleed)',
+        marginLarge: 'Large (20 mm)',
+        convertToPdf: 'Convert to PDF',
+        pdf2imgTitle: 'PDF to Images Converter',
+        pdf2imgDesc: 'Export every page of a PDF as crisp PNG or JPG images. Download individually or as a ZIP.',
+        dropPdf: 'Click or drop a PDF file here',
+        qualityStd: 'Standard (1.5x)',
+        qualityHigh: 'High (2.2x)',
+        renderImages: 'Convert Pages',
+        downloadZip: 'Download All (ZIP)',
+        mergeTitle: 'Merge Multiple PDFs',
+        mergeDesc: 'Combine two or more PDF files in any order into a single document.',
+        dropPdfs: 'Click or drop multiple PDF files here',
+        mergeHint: 'Select 2 or more PDF files',
+        mergeAndDownload: 'Merge & Download',
+        splitTitle: 'Split & Extract PDF (All Options)',
+        splitDesc: 'Extract ranges, split every page into separate PDFs (ZIP), split by groups, or remove unwanted pages.',
+        pageRangeLabel: 'Pages to Extract (e.g., 1-3, 5, 7)',
+        presetFirst: 'First Page',
+        presetLast: 'Last Page',
+        presetOdd: 'Odd Pages',
+        presetEven: 'Even Pages',
+        extractAndDownload: 'Extract & Download PDF',
+        txt2pdfTitle: 'Text & Notes to PDF',
+        txt2pdfDesc: 'Type or paste content (supports both English & Malayalam!) or load a .txt file to generate a clean PDF.',
+        uploadTxt: 'Load .TXT File',
+        docTitle: 'Document Title (Optional)',
+        fontSize: 'Font Size',
+        docContent: 'Content',
+        generatePdf: 'Generate PDF',
+        rotateTitle: 'Rotate PDF Pages',
+        rotateDesc: 'Fix upside-down or sideways scanned PDFs permanently in one click.',
+        rotateAndDownload: 'Rotate & Download PDF',
+        feat1Title: '100% Local Privacy',
+        feat1Desc: 'All processing runs inside your browser. No files are uploaded to any server.',
+        feat2Title: 'Fast & Unlimited',
+        feat2Desc: 'No daily conversion limits, no signup forms, and zero watermarks on your PDFs.',
+        feat3Title: 'Mobile & Desktop Ready',
+        feat3Desc: 'Works smoothly on Android, iPhone, tablets, and laptops with free static hosting.',
+        enterBtn: 'Enter PDF EDITOR',
+        creatorCreditEn: 'Created by Muhammed Muzammil KA in Muhatppuzha',
+        creatorCreditMl: 'മുഹമ്മദ് മുസമ്മിൽ കെ എ (Muhatppuzha) നിർമ്മിച്ച ഔദ്യോഗിക PDF EDITOR',
+        toolEditor: 'PDF Editor',
+        toolCompress: 'Compress PDF',
+        toolOrganize: 'Organize Pages',
+        toolWatermark: 'Watermark & #',
+        editorTitle: 'Full PDF Editor',
+        editorDesc: 'Add text (English & Malayalam), draw, highlight, whiteout, add signatures or images directly on any PDF page.',
+        edPen: 'Draw',
+        edHighlight: 'Highlight',
+        edText: 'Text',
+        edWhiteout: 'Whiteout',
+        edBox: 'Box',
+        edSign: 'Sign',
+        edImage: 'Image',
+        edSaveBtn: 'Save & Download Edited PDF',
+        compressTitle: 'Compress PDF File Size',
+        compressDesc: 'Shrink large PDF files for email, WhatsApp, or online uploads without uploading anywhere.',
+        compressBtn: 'Compress & Download PDF',
+        orgTitle: 'Organize PDF Pages',
+        orgDesc: 'Reorder pages, rotate individual pages, or remove unwanted pages visually.',
+        orgSaveBtn: 'Save & Download Organized PDF',
+        wmTitle: 'Watermark & Page Numbers',
+        wmDesc: 'Add custom English/Malayalam watermark stamps and automatic page numbering to any PDF.',
+        wmApplyBtn: 'Apply & Download PDF',
+        footerNote: 'Free, Private, Client-Side PDF Converter',
+      },
+      ml: {
+        brandTag: 'സൗജന്യ & സുരക്ഷിത PDF ടൂൾ',
+        privateBadge: '100% സ്വകാര്യം',
+        heroBadge: 'സെർവർ അപ്‌ലോഡില്ല • വാട്ടർമാർക്കില്ല • പൂർണ്ണ സൗജന്യം',
+        heroTitle1: 'ആവശ്യമായ എല്ലാ PDF ടൂളുകളും,',
+        heroTitle2: 'നേരിട്ട് നിങ്ങളുടെ ബ്രൗസറിൽ',
+        heroSubtitle: 'PDF എഡിറ്റ് ചെയ്യുക, വരയ്ക്കുക, ഒപ്പിടുക, കംപ്രസ് ചെയ്യുക, കൂട്ടിച്ചേർക്കുക, സ്പ്ലിറ്റ് ചെയ്യുക, വാട്ടർമാർക്ക് ഇടുക, ചിത്രങ്ങളും ടെക്സ്റ്റും PDF ആക്കുക — എല്ലാം 100% സൗജന്യവും സുരക്ഷിതവും.',
+        toolImg2Pdf: 'ചിത്രങ്ങൾ → PDF',
+        toolPdf2Img: 'PDF → ചിത്രങ്ങൾ',
+        toolMerge: 'PDF കൂട്ടിച്ചേർക്കുക',
+        toolSplit: 'പേജുകൾ വേർതിരിക്കുക',
+        toolTxt2Pdf: 'ടെക്സ്റ്റ് → PDF',
+        toolRotate: 'PDF തിരിക്കുക',
+        clearAll: 'എല്ലാം മായ്ക്കുക',
+        img2pdfTitle: 'ചിത്രങ്ങൾ PDF ആക്കി മാറ്റുക',
+        img2pdfDesc: 'JPG, PNG, WebP ഫോട്ടോകൾ ചേർത്ത് ഒറ്റ PDF ഫയലാക്കി ഡൗൺലോഡ് ചെയ്യാം.',
+        dropImages: 'ചിത്രങ്ങൾ ഇവിടെ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ ഡ്രോപ്പ് ചെയ്യുക',
+        pageSize: 'പേജ് സൈസ്',
+        fitImage: 'ചിത്രത്തിന്റെ വലിപ്പത്തിൽ',
+        orientation: 'ദിശ (Orientation)',
+        portrait: 'പോർട്രെയ്റ്റ് (നെടുകെ)',
+        landscape: 'ലാൻഡ്‌സ്കേപ്പ് (കുറുകെ)',
+        autoOrient: 'ഓട്ടോ (ചിത്രത്തിനനുസരിച്ച്)',
+        margins: 'മാർജിൻ',
+        marginSmall: 'ചെറുത് (10 mm)',
+        marginNone: 'മാർജിനില്ല',
+        marginLarge: 'വലുത് (20 mm)',
+        convertToPdf: 'PDF ആക്കി മാറ്റുക',
+        pdf2imgTitle: 'PDF ചിത്രങ്ങളാക്കി മാറ്റുക',
+        pdf2imgDesc: 'PDF പേജുകൾ PNG അല്ലെങ്കിൽ JPG ചിത്രങ്ങളാക്കി മാറ്റാം. ഓരോന്നായോ ZIP ആയോ ഡൗൺലോഡ് ചെയ്യാം.',
+        dropPdf: 'ഒരു PDF ഫയൽ ഇവിടെ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ ഡ്രോപ്പ് ചെയ്യുക',
+        qualityStd: 'സാധാരണം (1.5x)',
+        qualityHigh: 'ഉയർന്ന ക്വാളിറ്റി (2.2x)',
+        renderImages: 'ചിത്രങ്ങളാക്കുക',
+        downloadZip: 'എല്ലാം ഡൗൺലോഡ് (ZIP)',
+        mergeTitle: 'ഒന്നിലധികം PDF-കൾ കൂട്ടിച്ചേർക്കുക',
+        mergeDesc: 'രണ്ടോ അതിലധികമോ PDF ഫയലുകൾ ഇഷ്ടമുള്ള ക്രമത്തിൽ ഒരൊറ്റ PDF ആക്കാം.',
+        dropPdfs: 'ഒന്നിലധികം PDF ഫയലുകൾ ഇവിടെ തിരഞ്ഞെടുക്കുക',
+        mergeHint: 'കുറഞ്ഞത് 2 PDF ഫയലുകൾ തിരഞ്ഞെടുക്കുക',
+        mergeAndDownload: 'കൂട്ടിച്ചേർത്ത് ഡൗൺലോഡ് ചെയ്യുക',
+        splitTitle: 'PDF പേജുകൾ വേർതിരിക്കുക (എല്ലാ ഓപ്ഷനുകളും)',
+        splitDesc: 'ആവശ്യമുള്ള പേജുകൾ മാത്രം എടുക്കാം, ഓരോ പേജും വേറെ PDF ആക്കാം (ZIP), ഗ്രൂപ്പുകളായി മുറിക്കാം, അല്ലെങ്കിൽ വേണ്ടാത്ത പേജുകൾ ഒഴിവാക്കാം.',
+        pageRangeLabel: 'വേർതിരിക്കേണ്ട പേജുകൾ (ഉദാ: 1-3, 5, 7)',
+        presetFirst: 'ആദ്യ പേജ്',
+        presetLast: 'അവസാന പേജ്',
+        presetOdd: 'ഒറ്റ പേജുകൾ',
+        presetEven: 'ഇരട്ട പേജുകൾ',
+        extractAndDownload: 'വേർതിരിച്ച് ഡൗൺലോഡ് ചെയ്യുക',
+        txt2pdfTitle: 'ടെക്സ്റ്റും നോട്ടുകളും PDF ആക്കുക',
+        txt2pdfDesc: 'മലയാളത്തിലോ ഇംഗ്ലീഷിലോ എഴുതിയതോ പേസ്റ്റ് ചെയ്തതോ ആയ വിവരങ്ങൾ PDF ആക്കാം. .txt ഫയലും ലോഡ് ചെയ്യാം.',
+        uploadTxt: '.TXT ഫയൽ ചേർക്കുക',
+        docTitle: 'തലക്കെട്ട് (നിർബന്ധമില്ല)',
+        fontSize: 'അക്ഷര വലിപ്പം',
+        docContent: 'ഉള്ളടക്കം',
+        generatePdf: 'PDF നിർമ്മിക്കുക',
+        rotateTitle: 'PDF പേജുകൾ തിരിക്കുക',
+        rotateDesc: 'തലതിരിഞ്ഞ സ്കാൻ ചെയ്ത PDF പേജുകൾ ശരിയായ ദിശയിലേക്ക് തിരിക്കാം.',
+        rotateAndDownload: 'തിരിച്ച് ഡൗൺലോഡ് ചെയ്യുക',
+        feat1Title: '100% സുരക്ഷിതം',
+        feat1Desc: 'എല്ലാം നിങ്ങളുടെ ബ്രൗസറിൽ തന്നെയാണ് നടക്കുന്നത്; ഫയലുകൾ എങ്ങും അപ്‌ലോഡ് ചെയ്യുന്നില്ല.',
+        feat2Title: 'വേഗമേറിയതും പരിധിയില്ലാത്തതും',
+        feat2Desc: 'ലോഗിൻ ചെയ്യേണ്ടതില്ല, വാട്ടർമാർക്കും ദിവസേനയുള്ള പരിധിയുമില്ല.',
+        feat3Title: 'മൊബൈലിലും കമ്പ്യൂട്ടറിലും',
+        feat3Desc: 'ആൻഡ്രോയിഡ്, ഐഫോൺ, ടാബ്‌ലെറ്റ്, ലാപ്‌ടോപ്പ് എന്നിവയിലെല്ലാം ഭംഗിയായി പ്രവർത്തിക്കും.',
+        enterBtn: 'PDF EDITOR തുറക്കുക',
+        creatorCreditEn: 'Created by Muhammed Muzammil KA in Muhatppuzha',
+        creatorCreditMl: 'മുഹമ്മദ് മുസമ്മിൽ കെ എ (Muhatppuzha) നിർമ്മിച്ച ഔദ്യോഗിക PDF EDITOR',
+        toolEditor: 'PDF എഡിറ്റർ',
+        toolCompress: 'PDF കംപ്രസ്',
+        toolOrganize: 'പേജ് ക്രമീകരണം',
+        toolWatermark: 'വാട്ടർമാർക്ക് & #',
+        editorTitle: 'പൂർണ്ണ PDF എഡിറ്റർ',
+        editorDesc: 'PDF പേജിൽ നേരിട്ട് എഴുതാനും (മലയാളം & ഇംഗ്ലീഷ്), വരയ്ക്കാനും, ഹൈലൈറ്റ് ചെയ്യാനും, ഒപ്പും (Sign) ചിത്രവും ചേർക്കാനും കഴിയും.',
+        edPen: 'വരയ്ക്കുക',
+        edHighlight: 'ഹൈലൈറ്റ്',
+        edText: 'ടെക്സ്റ്റ്',
+        edWhiteout: 'വൈറ്റ്ഔട്ട്',
+        edBox: 'ബോക്സ്',
+        edSign: 'ഒപ്പ് (Sign)',
+        edImage: 'ചിത്രം',
+        edSaveBtn: 'എഡിറ്റ് ചെയ്ത PDF ഡൗൺലോഡ് ചെയ്യുക',
+        compressTitle: 'PDF സൈസ് കുറയ്ക്കുക (Compress)',
+        compressDesc: 'വാട്സ്ആപ്പ്, ഇമെയിൽ, ഓൺലൈൻ അപേക്ഷകൾക്കായി വലിയ PDF ഫയലുകളുടെ സൈസ് സുരക്ഷിതമായി കുറയ്ക്കാം.',
+        compressBtn: 'കംപ്രസ് ചെയ്ത് ഡൗൺലോഡ് ചെയ്യുക',
+        orgTitle: 'PDF പേജുകൾ ക്രമീകരിക്കുക',
+        orgDesc: 'പേജുകളുടെ ക്രമം മാറ്റുക, തിരിക്കുക, ആവശ്യമില്ലാത്ത പേജുകൾ നീക്കം ചെയ്യുക.',
+        orgSaveBtn: 'ക്രമീകരിച്ച PDF ഡൗൺലോഡ് ചെയ്യുക',
+        wmTitle: 'വാട്ടർമാർക്കും പേജ് നമ്പറും',
+        wmDesc: 'മലയാളത്തിലോ ഇംഗ്ലീഷിലോ വാട്ടർമാർക്കും ഓട്ടോമാറ്റിക് പേജ് നമ്പറുകളും ചേർക്കാം.',
+        wmApplyBtn: 'വാട്ടർമാർക്ക് ചേർത്ത് ഡൗൺലോഡ് ചെയ്യുക',
+        footerNote: 'സൗജന്യവും സുരക്ഷിതവുമായ PDF കൺവെർട്ടർ',
+      },
+    };
+
+    let currentLang = 'en';
+
+    // =========================================================
+    // 2. APPLICATION STATE & HELPERS
+    // =========================================================
+    const state = {
+      activeTool: 'editor',
+      images: [],
+      p2iFile: null,
+      p2iRendered: [],
+      mergeFiles: [],
+      splitFile: null,
+      splitMode: 'extract',
+      rotFile: null,
+      rotAngle: 90,
+      compFile: null,
+      compLevel: 'recommended',
+      compResultBlob: null,
+      compResultName: '',
+      orgFile: null,
+      wmFile: null,
+      editor: {
+        bytes: null,
+        fileName: '',
+        pdfDocJs: null,
+        totalPages: 0,
+        currentPage: 1,
+        tool: 'pen',
+        color: '#dc2626',
+        size: 4,
+        annotations: {},
+        isDrawing: false,
+        currentObj: null,
+        pendingImage: null,
+      },
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function safeName(raw, fallback) {
+      const cleaned = (raw || '').trim().replace(/[<>:"/\\|?*]+/g, '-').replace(/\.pdf$/i, '');
+      return cleaned || fallback;
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = $('toastContainer');
+      const colors = {
+        success: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+        error: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200',
+        info: 'border-indigo-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100',
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function setButtonBusy(btn, isBusy, originalText) {
+      if (!btn) return;
+      btn.disabled = isBusy;
+      if (isB
+      </html>
