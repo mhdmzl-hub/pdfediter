@@ -1,0 +1,3272 @@
+
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF EDITOR — Free & Private Online PDF Converter</title>
+
+  <!-- Google Fonts: Inter for crisp UI & Noto Sans Malayalam for Malayalam language support -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN & Config -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Malayalam', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 8px 30px rgba(15, 23, 42, 0.06)',
+            'soft-dark': '0 8px 30px rgba(0, 0, 0, 0.35)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Client-side PDF & ZIP Libraries (100% browser-based, no backend required) -->
+  <!-- jsPDF: Images to PDF, Text to PDF & Compress PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <!-- pdf-lib: Merge, Split/Extract, Organize, Watermark, Editor & Rotate PDFs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
+  <!-- PDF.js: Render PDF pages to images & read page previews -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <!-- JSZip: Bundle converted images or split PDFs into a single downloadable ZIP file -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+
+  <style>
+    /* Subtle dot-grid background for modern visual depth */
+    .bg-pattern {
+      background-image: radial-gradient(rgba(99, 102, 241, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .dark .bg-pattern {
+      background-image: radial-gradient(rgba(129, 140, 248, 0.12) 1px, transparent 1px);
+    }
+
+    /* Smooth drag-over visual highlight */
+    .dropzone-active {
+      border-color: #4f46e5 !important;
+      background-color: rgba(79, 70, 229, 0.06) !important;
+      transform: scale(1.005);
+    }
+    .dark .dropzone-active {
+      border-color: #818cf8 !important;
+      background-color: rgba(129, 140, 248, 0.1) !important;
+    }
+
+    /* Smooth transition for panel switching */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-panel {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.6);
+    }
+
+    /* Loading spinner animation */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      animation: spin 0.75s linear infinite;
+    }
+
+    /* Intro screen reveal animation */
+    @keyframes introPop {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .intro-card-anim {
+      animation: introPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Ensure smooth touch drawing inside PDF Editor & Signature Pad */
+    .draw-surface {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden bg-slate-50 text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+  <!-- Background decorative aura -->
+  <div class="pointer-events-none fixed inset-0 -z-10 bg-pattern"></div>
+  <div class="pointer-events-none fixed -top-32 left-1/2 -z-10 h-96 w-[90vw] max-w-4xl -translate-x-1/2 rounded-full bg-gradient-to-tr from-indigo-500/15 via-violet-500/10 to-rose-500/15 blur-3xl"></div>
+
+  <!-- Official Welcome Introduction Splash Screen -->
+  <div id="introOverlay" role="dialog" aria-modal="true" aria-labelledby="introCreatorHeading" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-xl transition-all duration-500">
+    <div class="intro-card-anim relative w-full max-w-2xl overflow-hidden rounded-3xl border border-indigo-400/25 bg-gradient-to-br from-slate-900 via-indigo-950/95 to-slate-900 p-6 text-center text-white shadow-2xl sm:p-10">
+      <!-- Subtle glow blobs -->
+      <div class="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-indigo-500/25 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-20 -right-20 h-56 w-56 rounded-full bg-violet-500/25 blur-3xl"></div>
+
+      <div class="relative z-10 flex flex-col items-center">
+        <!-- Brand Emblem -->
+        <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/35">
+          <svg class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-6 4h4" />
+          </svg>
+        </div>
+
+        <span class="mb-3 inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-4 py-1 text-[11px] font-bold uppercase tracking-widest text-indigo-200">
+          <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
+          PDF EDITOR • Official Website
+        </span>
+
+        <!-- Required Creator Introduction -->
+        <h2 id="introCreatorHeading" class="mt-2 text-lg font-extrabold leading-snug tracking-tight text-white sm:text-2xl">
+          Created by<br />
+          <span class="bg-gradient-to-r from-amber-300 via-indigo-200 to-rose-300 bg-clip-text text-transparent">
+            Muhammed Muzammil KA in Muhatppuzha
+          </span>
+        </h2>
+
+        <p class="mt-3 text-sm font-medium leading-relaxed text-indigo-100/90 sm:text-base">
+          ഈ വെബ്‌സൈറ്റ് നിർമ്മിച്ചത് മുഹമ്മദ് മുസമ്മിൽ കെ എ (Muhatppuzha)
+        </p>
+
+        <!-- Feature Pills -->
+        <div class="mt-6 flex flex-wrap justify-center gap-2 text-[11px] font-semibold text-slate-200">
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">PDF Editor</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Image ↔ PDF</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Merge</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Split (All Modes)</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Compress</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Organize</span>
+          <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1">Watermark</span>
+        </div>
+
+        <!-- Enter Button -->
+        <button id="enterSiteBtn" type="button" class="mt-8 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 via-violet-500 to-rose-500 px-8 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-indigo-600/35 transition hover:brightness-110 active:scale-95 sm:text-base">
+          <span data-i18n="enterBtn">Enter PDF EDITOR</span>
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+
+        <p class="mt-3 text-[11px] text-slate-400">100% Free • Zero Watermarks • 100% Private Browser Processing</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-lg transition-colors dark:border-slate-800/80 dark:bg-slate-950/85">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <!-- Brand Identity: PDF EDITOR -->
+      <a href="#top" class="flex items-center gap-2.5 focus:outline-none">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-6 4h4" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <span class="block text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">PDF <span class="text-indigo-600 dark:text-indigo-400">EDITOR</span></span>
+          <span class="hidden text-[11px] font-medium text-slate-500 sm:block dark:text-slate-400" data-i18n="brandTag">Free & Private PDF Studio</span>
+        </div>
+      </a>
+
+      <!-- Right Controls: Privacy Badge, Language Toggle, Dark Mode Toggle -->
+      <div class="flex items-center gap-2">
+        <span class="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 md:inline-flex dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span data-i18n="privateBadge">100% Browser Private</span>
+        </span>
+
+        <!-- EN / മലയാളം Switcher -->
+        <button id="langToggle" type="button" aria-label="Switch Language" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:text-indigo-400">
+          <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+          </svg>
+          <span id="langLabel">മലയാളം</span>
+        </button>
+
+        <!-- Light / Dark Theme Switcher -->
+        <button id="themeToggle" type="button" aria-label="Toggle Dark Mode" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:text-indigo-400">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg class="hidden h-4 w-4 dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg class="block h-4 w-4 dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="top" class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <!-- Hero Section -->
+    <section class="mx-auto mb-8 max-w-3xl text-center">
+      <!-- Permanent Creator Credit Banner (Always visible before tools) -->
+      <div class="mb-4 rounded-2xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50 via-white to-violet-50 px-4 py-3 text-center shadow-sm dark:border-indigo-800/70 dark:from-indigo-950/60 dark:via-slate-900 dark:to-violet-950/60">
+        <p class="text-xs font-extrabold tracking-wide text-indigo-800 sm:text-sm dark:text-indigo-200" data-i18n="creatorCreditEn">
+          Created by Muhammed Muzammil KA in Muhatppuzha
+        </p>
+        <p class="mt-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-400" data-i18n="creatorCreditMl">
+          മുഹമ്മദ് മുസമ്മിൽ കെ എ (Muhatppuzha) നിർമ്മിച്ച ഔദ്യോഗിക PDF EDITOR
+        </p>
+      </div>
+
+      <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/60 dark:text-emerald-300">
+        <span class="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+        <span data-i18n="heroBadge">Zero Uploads • Zero Watermarks • Free Forever</span>
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
+        <span data-i18n="heroTitle1">Every PDF tool you need,</span>
+        <span class="bg-gradient-to-r from-indigo-600 via-violet-600 to-rose-500 bg-clip-text text-transparent" data-i18n="heroTitle2">right in your browser</span>
+      </h1>
+      <p class="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400" data-i18n="heroSubtitle">
+        Edit PDFs, draw, sign, compress, merge, split, organize pages, watermark, convert images & text. All 100% free & private on your device.
+      </p>
+    </section>
+
+    <!-- Tool Selector Grid (10 Complete PDF Tools - 2x5 on Desktop, 2-col on Mobile) -->
+    <section aria-label="PDF Tools" class="mb-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-5">
+      <!-- Tool 1: PDF Editor -->
+      <button type="button" data-tool="editor" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-fuchsia-100 text-fuchsia-600 transition group-hover:scale-105 dark:bg-fuchsia-950/70 dark:text-fuchsia-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolEditor">PDF Editor</span>
+      </button>
+
+      <!-- Tool 2: Images to PDF -->
+      <button type="button" data-tool="img2pdf" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-rose-100 text-rose-600 transition group-hover:scale-105 dark:bg-rose-950/70 dark:text-rose-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolImg2Pdf">Images to PDF</span>
+      </button>
+
+      <!-- Tool 3: PDF to Images -->
+      <button type="button" data-tool="pdf2img" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 transition group-hover:scale-105 dark:bg-indigo-950/70 dark:text-indigo-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolPdf2Img">PDF to Images</span>
+      </button>
+
+      <!-- Tool 4: Merge PDF -->
+      <button type="button" data-tool="merge" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 transition group-hover:scale-105 dark:bg-emerald-950/70 dark:text-emerald-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolMerge">Merge PDF</span>
+      </button>
+
+      <!-- Tool 5: Split PDF (All Options) -->
+      <button type="button" data-tool="split" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-600 transition group-hover:scale-105 dark:bg-amber-950/70 dark:text-amber-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolSplit">Split PDF</span>
+      </button>
+
+      <!-- Tool 6: Compress PDF -->
+      <button type="button" data-tool="compress" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-teal-100 text-teal-600 transition group-hover:scale-105 dark:bg-teal-950/70 dark:text-teal-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolCompress">Compress PDF</span>
+      </button>
+
+      <!-- Tool 7: Organize Pages -->
+      <button type="button" data-tool="organize" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-orange-100 text-orange-600 transition group-hover:scale-105 dark:bg-orange-950/70 dark:text-orange-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolOrganize">Organize Pages</span>
+      </button>
+
+      <!-- Tool 8: Watermark & Page Numbers -->
+      <button type="button" data-tool="watermark" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-pink-100 text-pink-600 transition group-hover:scale-105 dark:bg-pink-950/70 dark:text-pink-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolWatermark">Watermark & #</span>
+      </button>
+
+      <!-- Tool 9: Text to PDF -->
+      <button type="button" data-tool="txt2pdf" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-600 transition group-hover:scale-105 dark:bg-sky-950/70 dark:text-sky-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolTxt2Pdf">Text to PDF</span>
+      </button>
+
+      <!-- Tool 10: Rotate PDF -->
+      <button type="button" data-tool="rotate" class="tool-tab group flex flex-col items-center rounded-2xl border p-3.5 text-center transition-all duration-200 active:scale-[0.98]">
+        <div class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-violet-600 transition group-hover:scale-105 dark:bg-violet-950/70 dark:text-violet-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </div>
+        <span class="text-xs font-bold sm:text-sm" data-i18n="toolRotate">Rotate PDF</span>
+      </button>
+    </section>
+
+    <!-- Active Workspace Card -->
+    <section id="workspace" class="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-soft transition-colors sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:shadow-soft-dark">
+
+      <!-- =========================== -->
+      <!-- PANEL 0: FULL PDF EDITOR    -->
+      <!-- =========================== -->
+      <div id="panel-editor" class="tool-panel animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="editorTitle">Full PDF Editor</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="editorDesc">Add text (English & Malayalam), draw, highlight, whiteout, add signatures or images directly on any PDF page.</p>
+          </div>
+          <button type="button" id="edClearFileBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="edDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-fuchsia-400 hover:bg-fuchsia-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-fuchsia-500 dark:hover:bg-fuchsia-950/20">
+          <input id="edInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-fuchsia-100 text-fuchsia-600 dark:bg-fuchsia-950/70 dark:text-fuchsia-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf) — Edit, Sign & Download</p>
+        </div>
+
+        <div id="edWorkspace" class="mt-6 hidden space-y-4">
+          <!-- Editor Toolbar -->
+          <div class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/90 p-3.5 dark:border-slate-700 dark:bg-slate-800/70">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-ed-tool="pen" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">✏️ <span data-i18n="edPen">Draw</span></button>
+              <button type="button" data-ed-tool="highlight" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">🖍 <span data-i18n="edHighlight">Highlight</span></button>
+              <button type="button" data-ed-tool="text" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">T <span data-i18n="edText">Text</span></button>
+              <button type="button" data-ed-tool="whiteout" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">⬜ <span data-i18n="edWhiteout">Whiteout</span></button>
+              <button type="button" data-ed-tool="rect" class="ed-tool-btn rounded-xl border px-3 py-2 text-xs font-bold transition">▭ <span data-i18n="edBox">Box</span></button>
+              <button type="button" id="edOpenSignBtn" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-fuchsia-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">✒️ <span data-i18n="edSign">Sign</span></button>
+              <label class="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-fuchsia-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">
+                🖼️ <span data-i18n="edImage">Image</span>
+                <input id="edImgOverlayInput" type="file" accept="image/*" class="hidden" />
+              </label>
+
+              <div class="ml-auto flex items-center gap-2">
+                <button type="button" id="edUndoBtn" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">↩ Undo</button>
+                <button type="button" id="edClearPageBtn" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">Clear Page</button>
+              </div>
+            </div>
+
+            <!-- Contextual Options Bar -->
+            <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
+              <label class="flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
+                <span>Color</span>
+                <input id="edColor" type="color" value="#dc2626" class="h-8 w-10 cursor-pointer rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-600 dark:bg-slate-900" />
+              </label>
+              <label class="flex items-center gap-2 font-semibold text-slate-600 dark:text-slate-300">
+                <span>Size</span>
+                <input id="edSize" type="range" min="1" max="16" value="4" class="w-24 accent-fuchsia-600" />
+                <span id="edSizeVal" class="w-5 text-center">4</span>
+              </label>
+
+              <!-- Text Input Control -->
+              <div id="edTextBar" class="hidden flex-1 flex-wrap items-center gap-2">
+                <input id="edTextValue" type="text" placeholder="Type text to stamp (English/മലയാളം)..." class="min-w-[180px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-fuchsia-500 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+                <label class="flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
+                  <input id="edTextBold" type="checkbox" checked class="accent-fuchsia-600" /> Bold
+                </label>
+              </div>
+
+              <!-- Image/Signature Size Control -->
+              <div id="edStampBar" class="hidden items-center gap-2 rounded-xl bg-fuchsia-50 px-3 py-1.5 text-fuchsia-800 dark:bg-fuchsia-950/60 dark:text-fuchsia-200">
+                <span id="edStampLabel" class="font-bold">Tap page to place stamp</span>
+                <input id="edImgSize" type="range" min="8" max="60" value="25" class="w-20 accent-fuchsia-600" />
+                <button type="button" id="edCancelStampBtn" class="ml-1 font-bold underline">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Dual-Layer PDF Canvas Viewer -->
+          <div class="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-200/70 p-3 sm:p-5 dark:border-slate-700 dark:bg-slate-950">
+            <div class="mb-3 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <button type="button" id="edPrevPage" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">← Prev</button>
+                <span id="edPageInfo" class="font-bold text-slate-800 dark:text-slate-200">Page 1 / 1</span>
+                <button type="button" id="edNextPage" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">Next →</button>
+              </div>
+              <span id="edHintBar" class="font-medium text-slate-600 dark:text-slate-400">Draw directly on the page with mouse or finger</span>
+            </div>
+
+            <div class="relative w-full max-w-[820px] overflow-hidden rounded-xl bg-white shadow-xl">
+              <canvas id="edPdfCanvas" class="block h-auto w-full"></canvas>
+              <canvas id="edOverlayCanvas" class="draw-surface absolute inset-0 h-full w-full cursor-crosshair"></canvas>
+            </div>
+          </div>
+
+          <!-- Download Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <span id="edFileLabel" class="truncate text-sm font-medium text-slate-600 dark:text-slate-400"></span>
+            <button id="edDownloadBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-fuchsia-500/25 transition hover:from-fuchsia-500 hover:to-indigo-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="edSaveBtn">Save & Download Edited PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 1: IMAGES TO PDF      -->
+      <!-- =========================== -->
+      <div id="panel-img2pdf" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="img2pdfTitle">Images to PDF Converter</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="img2pdfDesc">Combine JPG, PNG, or WebP photos into a clean, downloadable PDF document.</p>
+          </div>
+          <button type="button" id="imgClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="imgDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-rose-400 hover:bg-rose-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-rose-500 dark:hover:bg-rose-950/20">
+          <input id="imgInput" type="file" accept="image/*" multiple class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropImages">Click or drop images here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">JPG, PNG, WebP (multiple files supported)</p>
+        </div>
+
+        <div id="imgControls" class="mt-6 hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p id="imgSummary" class="text-xs font-bold text-slate-600 dark:text-slate-300"></p>
+          </div>
+
+          <div id="imgPreviewGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"></div>
+
+          <div class="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div>
+              <label for="imgPageSize" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="pageSize">Page Size</label>
+              <select id="imgPageSize" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                <option value="a4" selected>A4</option>
+                <option value="letter">Letter</option>
+                <option value="fit" data-i18n="fitImage">Fit to Image Size</option>
+              </select>
+            </div>
+            <div>
+              <label for="imgOrientation" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="orientation">Orientation</label>
+              <select id="imgOrientation" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                <option value="auto" selected data-i18n="autoOrient">Auto (Match Image)</option>
+                <option value="portrait" data-i18n="portrait">Portrait</option>
+                <option value="landscape" data-i18n="landscape">Landscape</option>
+              </select>
+            </div>
+            <div>
+              <label for="imgMargin" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="margins">Margins</label>
+              <select id="imgMargin" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                <option value="10" selected data-i18n="marginSmall">Small (10 mm)</option>
+                <option value="0" data-i18n="marginNone">None (Full Bleed)</option>
+                <option value="20" data-i18n="marginLarge">Large (20 mm)</option>
+              </select>
+            </div>
+            <div>
+              <label for="imgOutputName" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">File Name</label>
+              <input id="imgOutputName" type="text" value="converted-images" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="imgConvertBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/25 transition hover:from-rose-500 hover:to-indigo-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="convertToPdf">Convert to PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 2: PDF TO IMAGES      -->
+      <!-- =========================== -->
+      <div id="panel-pdf2img" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="pdf2imgTitle">PDF to Images Converter</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="pdf2imgDesc">Export every page of a PDF as crisp PNG or JPG images. Download individually or as a ZIP.</p>
+          </div>
+          <button type="button" id="p2iClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="p2iDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/20">
+          <input id="p2iInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="p2iControls" class="mt-6 hidden space-y-5">
+          <div class="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p id="p2iFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="p2iFileMeta" class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300"></span>
+            </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="p2iFormat" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Format</label>
+                <select id="p2iFormat" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="image/png" selected>PNG (High Sharpness)</option>
+                  <option value="image/jpeg">JPG (Smaller Size)</option>
+                </select>
+              </div>
+              <div>
+                <label for="p2iScale" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Quality</label>
+                <select id="p2iScale" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="1.5" selected data-i18n="qualityStd">Standard (1.5x)</option>
+                  <option value="2.2" data-i18n="qualityHigh">High (2.2x)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <button id="p2iConvertBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95 disabled:opacity-60">
+              <span data-i18n="renderImages">Convert Pages</span>
+            </button>
+          </div>
+
+          <div id="p2iProgressWrap" class="hidden">
+            <div class="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
+              <span id="p2iProgressText">Rendering...</span>
+              <span id="p2iProgressPct">0%</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+              <div id="p2iProgressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-200"></div>
+            </div>
+          </div>
+
+          <div id="p2iResultBar" class="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 dark:border-emerald-800 dark:bg-emerald-950/50">
+            <span id="p2iResultCount" class="text-sm font-bold text-emerald-900 dark:text-emerald-200"></span>
+            <button id="p2iZipBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow hover:bg-emerald-500">
+              <span data-i18n="downloadZip">Download All (ZIP)</span>
+            </button>
+          </div>
+
+          <div id="p2iPreviewGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 3: MERGE PDF          -->
+      <!-- =========================== -->
+      <div id="panel-merge" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="mergeTitle">Merge Multiple PDFs</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="mergeDesc">Combine two or more PDF files in any order into a single document.</p>
+          </div>
+          <button type="button" id="mergeClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="mergeDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/20">
+          <input id="mergeInput" type="file" accept="application/pdf,.pdf" multiple class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdfs">Click or drop multiple PDF files here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400" data-i18n="mergeHint">Select 2 or more PDF files</p>
+        </div>
+
+        <div id="mergeControls" class="mt-6 hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p id="mergeSummary" class="text-xs font-bold text-slate-600 dark:text-slate-300"></p>
+          </div>
+
+          <ul id="mergeList" class="space-y-2.5"></ul>
+
+          <div class="flex flex-wrap items-end justify-between gap-4 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <div class="w-full sm:w-64">
+              <label for="mergeOutputName" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Output File Name</label>
+              <input id="mergeOutputName" type="text" value="merged-document" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+            </div>
+            <button id="mergeBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition hover:from-emerald-500 hover:to-teal-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="mergeAndDownload">Merge & Download</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 4: SPLIT / EXTRACT (ALL OPTIONS) -->
+      <!-- =========================== -->
+      <div id="panel-split" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="splitTitle">Split & Extract PDF (All Options)</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="splitDesc">Extract ranges, split every page into separate PDFs (ZIP), split by groups, or remove unwanted pages.</p>
+          </div>
+          <button type="button" id="splitClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-400" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="splitDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-amber-400 hover:bg-amber-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-amber-500 dark:hover:bg-amber-950/20">
+          <input id="splitInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950/70 dark:text-amber-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="splitControls" class="mt-6 hidden space-y-5">
+          <div class="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p id="splitFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="splitPageCount" class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950/80 dark:text-amber-300"></span>
+            </div>
+
+            <!-- 4 Split Mode Selector Buttons -->
+            <div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <button type="button" data-split-mode="extract" class="split-mode-btn rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">Extract Pages</button>
+              <button type="button" data-split-mode="every" class="split-mode-btn rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">Every Page (ZIP)</button>
+              <button type="button" data-split-mode="groups" class="split-mode-btn rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">Split Groups (ZIP)</button>
+              <button type="button" data-split-mode="remove" class="split-mode-btn rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">Remove Pages</button>
+            </div>
+
+            <!-- Mode Extract / Remove Input -->
+            <div id="splitRangeWrap">
+              <label id="splitInputLabel" for="splitRangeInput" class="mb-2 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="pageRangeLabel">Pages to Extract (e.g., 1-3, 5, 7)</label>
+              <input id="splitRangeInput" type="text" placeholder="1-3, 5" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" data-split-preset="first" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" data-i18n="presetFirst">First Page</button>
+                <button type="button" data-split-preset="last" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" data-i18n="presetLast">Last Page</button>
+                <button type="button" data-split-preset="odd" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" data-i18n="presetOdd">Odd Pages</button>
+                <button type="button" data-split-preset="even" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" data-i18n="presetEven">Even Pages</button>
+              </div>
+            </div>
+
+            <!-- Mode Every Page Hint -->
+            <div id="splitEveryHint" class="hidden rounded-xl bg-amber-100/70 p-3.5 text-xs font-medium text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+              Each page of your PDF will be saved as an individual PDF file inside a single downloadable ZIP archive.
+            </div>
+
+            <!-- Mode Groups Input -->
+            <div id="splitGroupsWrap" class="hidden space-y-3">
+              <div>
+                <label for="splitGroupsInput" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Separate groups with semicolon (e.g., 1-2; 3-4; 5)</label>
+                <input id="splitGroupsInput" type="text" placeholder="1-2; 3-4" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-semibold text-slate-600 dark:text-slate-300">Or split every</span>
+                <input id="splitEveryN" type="number" min="1" value="2" class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center font-bold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+                <span class="font-semibold text-slate-600 dark:text-slate-300">pages</span>
+                <button type="button" id="splitApplyEveryN" class="rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-white hover:bg-amber-400">Fill Groups</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="splitBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-amber-500/25 transition hover:from-amber-400 hover:to-orange-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span id="splitBtnLabel" data-i18n="extractAndDownload">Extract & Download PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 5: TEXT TO PDF        -->
+      <!-- =========================== -->
+      <div id="panel-txt2pdf" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="txt2pdfTitle">Text & Notes to PDF</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="txt2pdfDesc">Type or paste content (supports both English & Malayalam!) or load a .txt file to generate a clean PDF.</p>
+          </div>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-500">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span data-i18n="uploadTxt">Load .TXT File</span>
+            <input id="txtFileInput" type="file" accept=".txt,.md,text/plain" class="hidden" />
+          </label>
+        </div>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+              <label for="txtTitle" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="docTitle">Document Title (Optional)</label>
+              <input id="txtTitle" type="text" placeholder="e.g., Meeting Notes / Project Proposal" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
+            </div>
+            <div>
+              <label for="txtFontSize" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="fontSize">Font Size</label>
+              <select id="txtFontSize" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-sky-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white">
+                <option value="11">Small (11 pt)</option>
+                <option value="13" selected>Medium (13 pt)</option>
+                <option value="16">Large (16 pt)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="txtBody" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" data-i18n="docContent">Content</label>
+            <textarea id="txtBody" rows="9" placeholder="Write or paste your English or Malayalam text here..." class="w-full resize-y rounded-2xl border border-slate-300 bg-slate-50/50 p-4 text-sm leading-relaxed text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 dark:border-slate-600 dark:bg-slate-800/60 dark:text-white dark:focus:bg-slate-800"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <span id="txtCharCount" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 characters</span>
+            <button id="txtConvertBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-500/25 transition hover:from-sky-500 hover:to-indigo-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="generatePdf">Generate PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 6: ROTATE PDF         -->
+      <!-- =========================== -->
+      <div id="panel-rotate" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="rotateTitle">Rotate PDF Pages</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="rotateDesc">Fix upside-down or sideways scanned PDFs permanently in one click.</p>
+          </div>
+          <button type="button" id="rotClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-400" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="rotDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-violet-400 hover:bg-violet-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-violet-500 dark:hover:bg-violet-950/20">
+          <input id="rotInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-violet-600 dark:bg-violet-950/70 dark:text-violet-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="rotControls" class="mt-6 hidden space-y-5">
+          <div class="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p id="rotFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="rotPageCount" class="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 dark:bg-violet-950/80 dark:text-violet-300"></span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button type="button" data-angle="90" class="rot-angle-btn rounded-xl border-2 border-violet-500 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-700 transition dark:bg-violet-950/50 dark:text-violet-300">↻ 90° Right</button>
+              <button type="button" data-angle="180" class="rot-angle-btn rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">⟳ 180° Flip</button>
+              <button type="button" data-angle="270" class="rot-angle-btn rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">↺ 90° Left</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="rotBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-500/25 transition hover:from-violet-500 hover:to-purple-500 active:scale-95 disabled:opacity-60">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="rotateAndDownload">Rotate & Download PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 7: COMPRESS PDF       -->
+      <!-- =========================== -->
+      <div id="panel-compress" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="compressTitle">Compress PDF File Size</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="compressDesc">Shrink large PDF files for email, WhatsApp, or online government uploads without uploading anywhere.</p>
+          </div>
+          <button type="button" id="compClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="compDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-teal-400 hover:bg-teal-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-teal-500 dark:hover:bg-teal-950/20">
+          <input id="compInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-100 text-teal-600 dark:bg-teal-950/70 dark:text-teal-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="compControls" class="mt-6 hidden space-y-5">
+          <div class="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p id="compFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="compOrigMeta" class="rounded-full bg-teal-100 px-3 py-1 text-xs font-bold text-teal-800 dark:bg-teal-950/80 dark:text-teal-300"></span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button type="button" data-comp-level="extreme" class="comp-level-btn rounded-xl border-2 border-slate-200 bg-white p-3.5 text-left transition dark:border-slate-700 dark:bg-slate-900">
+                <p class="text-sm font-bold text-slate-900 dark:text-white">Extreme</p>
+                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Smallest file size (best for upload limits)</p>
+              </button>
+              <button type="button" data-comp-level="recommended" class="comp-level-btn rounded-xl border-2 border-teal-500 bg-teal-50 p-3.5 text-left transition dark:bg-teal-950/50">
+                <p class="text-sm font-bold text-teal-800 dark:text-teal-200">Recommended</p>
+                <p class="mt-0.5 text-[11px] text-teal-700/80 dark:text-teal-300/80">Great balance of quality & size</p>
+              </button>
+              <button type="button" data-comp-level="high" class="comp-level-btn rounded-xl border-2 border-slate-200 bg-white p-3.5 text-left transition dark:border-slate-700 dark:bg-slate-900">
+                <p class="text-sm font-bold text-slate-900 dark:text-white">High Quality</p>
+                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Light compression, crisp text</p>
+              </button>
+            </div>
+
+            <label class="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <input id="compGrayscale" type="checkbox" class="h-4 w-4 accent-teal-600" />
+              Convert to Black & White (Grayscale) for extra size savings
+            </label>
+          </div>
+
+          <div id="compProgressWrap" class="hidden">
+            <div class="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
+              <span id="compProgressText">Compressing...</span>
+              <span id="compProgressPct">0%</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+              <div id="compProgressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-200"></div>
+            </div>
+          </div>
+
+          <div id="compResultCard" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 dark:border-emerald-800 dark:bg-emerald-950/50">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p class="text-sm font-bold text-emerald-900 dark:text-emerald-200" id="compResultTitle">Compression Complete!</p>
+                <p class="mt-1 text-xs font-medium text-emerald-800 dark:text-emerald-300" id="compResultStats"></p>
+              </div>
+              <button type="button" id="compDownloadAgainBtn" class="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-emerald-500">Download PDF</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="compBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-teal-500/25 transition hover:from-teal-500 hover:to-emerald-500 active:scale-95 disabled:opacity-60">
+              <span data-i18n="compressBtn">Compress & Download PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 8: ORGANIZE PAGES     -->
+      <!-- =========================== -->
+      <div id="panel-organize" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="orgTitle">Organize PDF Pages</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="orgDesc">Reorder pages, rotate individual pages, or remove unwanted pages visually.</p>
+          </div>
+          <button type="button" id="orgClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="orgDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-orange-400 hover:bg-orange-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-orange-500 dark:hover:bg-orange-950/20">
+          <input id="orgInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 dark:bg-orange-950/70 dark:text-orange-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="orgControls" class="mt-6 hidden space-y-5">
+          <p id="orgStatus" class="text-xs font-semibold text-slate-600 dark:text-slate-400"></p>
+          <div id="orgGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></div>
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="orgSaveBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-500 active:scale-95 disabled:opacity-60">
+              <span data-i18n="orgSaveBtn">Save & Download Organized PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== -->
+      <!-- PANEL 9: WATERMARK & #      -->
+      <!-- =========================== -->
+      <div id="panel-watermark" class="tool-panel hidden animate-panel">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white" data-i18n="wmTitle">Watermark & Page Numbers</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="wmDesc">Add custom English/Malayalam watermark stamps and automatic page numbering to any PDF.</p>
+          </div>
+          <button type="button" id="wmClearBtn" class="hidden rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300" data-i18n="clearAll">Clear All</button>
+        </div>
+
+        <div id="wmDropzone" class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-pink-400 hover:bg-pink-50/40 sm:py-12 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-pink-500 dark:hover:bg-pink-950/20">
+          <input id="wmInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-pink-100 text-pink-600 dark:bg-pink-950/70 dark:text-pink-400">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 sm:text-base dark:text-slate-100" data-i18n="dropPdf">Click or drop a PDF file here</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF (.pdf)</p>
+        </div>
+
+        <div id="wmControls" class="mt-6 hidden space-y-5">
+          <div class="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-slate-700/80 dark:bg-slate-800/50">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p id="wmFileName" class="truncate text-sm font-bold text-slate-800 dark:text-white"></p>
+              <span id="wmPageCount" class="rounded-full bg-pink-100 px-3 py-1 text-xs font-bold text-pink-800 dark:bg-pink-950/80 dark:text-pink-300"></span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="wmText" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Watermark Text (Optional)</label>
+                <input id="wmText" type="text" placeholder="e.g., CONFIDENTIAL or PDF EDITOR" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label for="wmLayout" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Pattern</label>
+                <select id="wmLayout" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="center">Center Diagonal</option>
+                  <option value="tile">Tiled Repeated Grid</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Color <input id="wmColor" type="color" value="#64748b" class="h-8 w-10 rounded-lg border border-slate-300 p-0.5" />
+                </label>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Opacity <input id="wmOpacity" type="range" min="10" max="80" value="28" class="w-24 accent-pink-600" />
+                  <span id="wmOpacityVal">28%</span>
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Size <input id="wmFontSize" type="range" min="24" max="110" value="58" class="w-24 accent-pink-600" />
+                </label>
+                <select id="wmAngle" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="-45">-45° Tilt</option>
+                  <option value="0">0° Straight</option>
+                  <option value="45">45° Tilt</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-4 dark:border-slate-700">
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
+                <input id="wmNumbersEnable" type="checkbox" checked class="h-4 w-4 accent-pink-600" />
+                Add Page Numbers
+              </label>
+              <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <select id="wmNumPos" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="bottom-center">Bottom Center</option>
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="top-right">Top Right</option>
+                </select>
+                <select id="wmNumFmt" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                  <option value="page_of">Page 1 of N</option>
+                  <option value="slash">1 / N</option>
+                  <option value="num">1</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <button id="wmApplyBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/25 transition hover:from-pink-500 hover:to-rose-500 active:scale-95 disabled:opacity-60">
+              <span data-i18n="wmApplyBtn">Apply & Download PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust & Benefits Section -->
+    <section class="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
+      <div class="rounded-2xl border border-slate-200/80 bg-white/80 p-5 dark:border-slate-800 dark:bg-slate-900/70">
+        <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="feat1Title">100% Local Privacy</h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="feat1Desc">All processing runs inside your browser. No files are uploaded to any server.</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white/80 p-5 dark:border-slate-800 dark:bg-slate-900/70">
+        <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="feat2Title">Fast & Unlimited</h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="feat2Desc">No daily conversion limits, no signup forms, and zero watermarks on your PDFs.</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white/80 p-5 dark:border-slate-800 dark:bg-slate-900/70">
+        <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="feat3Title">Mobile & Desktop Ready</h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="feat3Desc">Works smoothly on Android, iPhone, tablets, and laptops with free static hosting.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="mt-10 border-t border-slate-200/80 py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+    <p class="font-semibold text-slate-700 dark:text-slate-300">Created by Muhammed Muzammil KA in Muhatppuzha</p>
+    <p class="mt-1">© <span id="yearNow">2026</span> PDF EDITOR • <span data-i18n="footerNote">Free, Private, Client-Side PDF Converter</span> • <button id="replayIntroBtn" type="button" class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">View Intro</button></p>
+  </footer>
+
+  <!-- Signature Pad Modal (for PDF Editor) -->
+  <div id="sigModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Draw Your Signature</h3>
+        <button id="sigCloseBtn" type="button" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="overflow-hidden rounded-2xl border-2 border-dashed border-slate-300 bg-white">
+        <canvas id="sigCanvas" class="draw-surface block h-44 w-full"></canvas>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <input id="sigColor" type="color" value="#1e293b" class="h-8 w-9 rounded border border-slate-300" />
+          <button id="sigClearBtn" type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200">Clear</button>
+        </div>
+        <button id="sigUseBtn" type="button" class="rounded-xl bg-fuchsia-600 px-5 py-2 text-xs font-bold text-white shadow hover:bg-fuchsia-500">Use Signature</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Toast Notification Container -->
+  <div id="toastContainer" class="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[92vw] max-w-sm -translate-x-1/2 flex-col gap-2 sm:left-auto sm:right-5 sm:translate-x-0"></div>
+
+  <script>
+    // =========================================================
+    // 1. TRANSLATION DICTIONARY (English & Malayalam)
+    // =========================================================
+    const i18n = {
+      en: {
+        brandTag: 'Free & Private PDF Studio',
+        privateBadge: '100% Browser Private',
+        heroBadge: 'Zero Uploads • Zero Watermarks • Free Forever',
+        heroTitle1: 'Every PDF tool you need,',
+        heroTitle2: 'right in your browser',
+        heroSubtitle: 'Edit PDFs, draw, sign, compress, merge, split, organize pages, watermark, convert images & text. All 100% free & private on your device.',
+        toolImg2Pdf: 'Images to PDF',
+        toolPdf2Img: 'PDF to Images',
+        toolMerge: 'Merge PDF',
+        toolSplit: 'Split PDF',
+        toolTxt2Pdf: 'Text to PDF',
+        toolRotate: 'Rotate PDF',
+        clearAll: 'Clear All',
+        img2pdfTitle: 'Images to PDF Converter',
+        img2pdfDesc: 'Combine JPG, PNG, or WebP photos into a clean, downloadable PDF document.',
+        dropImages: 'Click or drop images here',
+        pageSize: 'Page Size',
+        fitImage: 'Fit to Image Size',
+        orientation: 'Orientation',
+        portrait: 'Portrait',
+        landscape: 'Landscape',
+        autoOrient: 'Auto (Match Image)',
+        margins: 'Margins',
+        marginSmall: 'Small (10 mm)',
+        marginNone: 'None (Full Bleed)',
+        marginLarge: 'Large (20 mm)',
+        convertToPdf: 'Convert to PDF',
+        pdf2imgTitle: 'PDF to Images Converter',
+        pdf2imgDesc: 'Export every page of a PDF as crisp PNG or JPG images. Download individually or as a ZIP.',
+        dropPdf: 'Click or drop a PDF file here',
+        qualityStd: 'Standard (1.5x)',
+        qualityHigh: 'High (2.2x)',
+        renderImages: 'Convert Pages',
+        downloadZip: 'Download All (ZIP)',
+        mergeTitle: 'Merge Multiple PDFs',
+        mergeDesc: 'Combine two or more PDF files in any order into a single document.',
+        dropPdfs: 'Click or drop multiple PDF files here',
+        mergeHint: 'Select 2 or more PDF files',
+        mergeAndDownload: 'Merge & Download',
+        splitTitle: 'Split & Extract PDF (All Options)',
+        splitDesc: 'Extract ranges, split every page into separate PDFs (ZIP), split by groups, or remove unwanted pages.',
+        pageRangeLabel: 'Pages to Extract (e.g., 1-3, 5, 7)',
+        presetFirst: 'First Page',
+        presetLast: 'Last Page',
+        presetOdd: 'Odd Pages',
+        presetEven: 'Even Pages',
+        extractAndDownload: 'Extract & Download PDF',
+        txt2pdfTitle: 'Text & Notes to PDF',
+        txt2pdfDesc: 'Type or paste content (supports both English & Malayalam!) or load a .txt file to generate a clean PDF.',
+        uploadTxt: 'Load .TXT File',
+        docTitle: 'Document Title (Optional)',
+        fontSize: 'Font Size',
+        docContent: 'Content',
+        generatePdf: 'Generate PDF',
+        rotateTitle: 'Rotate PDF Pages',
+        rotateDesc: 'Fix upside-down or sideways scanned PDFs permanently in one click.',
+        rotateAndDownload: 'Rotate & Download PDF',
+        feat1Title: '100% Local Privacy',
+        feat1Desc: 'All processing runs inside your browser. No files are uploaded to any server.',
+        feat2Title: 'Fast & Unlimited',
+        feat2Desc: 'No daily conversion limits, no signup forms, and zero watermarks on your PDFs.',
+        feat3Title: 'Mobile & Desktop Ready',
+        feat3Desc: 'Works smoothly on Android, iPhone, tablets, and laptops with free static hosting.',
+        enterBtn: 'Enter PDF EDITOR',
+        creatorCreditEn: 'Created by Muhammed Muzammil KA in Muhatppuzha',
+        creatorCreditMl: 'മുഹമ്മദ് മുസമ്മിൽ കെ എ (Muhatppuzha) നിർമ്മിച്ച ഔദ്യോഗിക PDF EDITOR',
+        toolEditor: 'PDF Editor',
+        toolCompress: 'Compress PDF',
+        toolOrganize: 'Organize Pages',
+        toolWatermark: 'Watermark & #',
+        editorTitle: 'Full PDF Editor',
+        editorDesc: 'Add text (English & Malayalam), draw, highlight, whiteout, add signatures or images directly on any PDF page.',
+        edPen: 'Draw',
+        edHighlight: 'Highlight',
+        edText: 'Text',
+        edWhiteout: 'Whiteout',
+        edBox: 'Box',
+        edSign: 'Sign',
+        edImage: 'Image',
+        edSaveBtn: 'Save & Download Edited PDF',
+        compressTitle: 'Compress PDF File Size',
+        compressDesc: 'Shrink large PDF files for email, WhatsApp, or online uploads without uploading anywhere.',
+        compressBtn: 'Compress & Download PDF',
+        orgTitle: 'Organize PDF Pages',
+        orgDesc: 'Reorder pages, rotate individual pages, or remove unwanted pages visually.',
+        orgSaveBtn: 'Save & Download Organized PDF',
+        wmTitle: 'Watermark & Page Numbers',
+        wmDesc: 'Add custom English/Malayalam watermark stamps and automatic page numbering to any PDF.',
+        wmApplyBtn: 'Apply & Download PDF',
+        footerNote: 'Free, Private, Client-Side PDF Converter',
+      },
+      ml: {
+        brandTag: 'സൗജന്യ & സുരക്ഷിത PDF ടൂൾ',
+        privateBadge: '100% സ്വകാര്യം',
+        heroBadge: 'സെർവർ അപ്‌ലോഡില്ല • വാട്ടർമാർക്കില്ല • പൂർണ്ണ സൗജന്യം',
+        heroTitle1: 'ആവശ്യമായ എല്ലാ PDF ടൂളുകളും,',
+        heroTitle2: 'നേരിട്ട് നിങ്ങളുടെ ബ്രൗസറിൽ',
+        heroSubtitle: 'PDF എഡിറ്റ് ചെയ്യുക, വരയ്ക്കുക, ഒപ്പിടുക, കംപ്രസ് ചെയ്യുക, കൂട്ടിച്ചേർക്കുക, സ്പ്ലിറ്റ് ചെയ്യുക, വാട്ടർമാർക്ക് ഇടുക, ചിത്രങ്ങളും ടെക്സ്റ്റും PDF ആക്കുക — എല്ലാം 100% സൗജന്യവും സുരക്ഷിതവും.',
+        toolImg2Pdf: 'ചിത്രങ്ങൾ → PDF',
+        toolPdf2Img: 'PDF → ചിത്രങ്ങൾ',
+        toolMerge: 'PDF കൂട്ടിച്ചേർക്കുക',
+        toolSplit: 'പേജുകൾ വേർതിരിക്കുക',
+        toolTxt2Pdf: 'ടെക്സ്റ്റ് → PDF',
+        toolRotate: 'PDF തിരിക്കുക',
+        clearAll: 'എല്ലാം മായ്ക്കുക',
+        img2pdfTitle: 'ചിത്രങ്ങൾ PDF ആക്കി മാറ്റുക',
+        img2pdfDesc: 'JPG, PNG, WebP ഫോട്ടോകൾ ചേർത്ത് ഒറ്റ PDF ഫയലാക്കി ഡൗൺലോഡ് ചെയ്യാം.',
+        dropImages: 'ചിത്രങ്ങൾ ഇവിടെ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ ഡ്രോപ്പ് ചെയ്യുക',
+        pageSize: 'പേജ് സൈസ്',
+        fitImage: 'ചിത്രത്തിന്റെ വലിപ്പത്തിൽ',
+        orientation: 'ദിശ (Orientation)',
+        portrait: 'പോർട്രെയ്റ്റ് (നെടുകെ)',
+        landscape: 'ലാൻഡ്‌സ്കേപ്പ് (കുറുകെ)',
+        autoOrient: 'ഓട്ടോ (ചിത്രത്തിനനുസരിച്ച്)',
+        margins: 'മാർജിൻ',
+        marginSmall: 'ചെറുത് (10 mm)',
+        marginNone: 'മാർജിനില്ല',
+        marginLarge: 'വലുത് (20 mm)',
+        convertToPdf: 'PDF ആക്കി മാറ്റുക',
+        pdf2imgTitle: 'PDF ചിത്രങ്ങളാക്കി മാറ്റുക',
+        pdf2imgDesc: 'PDF പേജുകൾ PNG അല്ലെങ്കിൽ JPG ചിത്രങ്ങളാക്കി മാറ്റാം. ഓരോന്നായോ ZIP ആയോ ഡൗൺലോഡ് ചെയ്യാം.',
+        dropPdf: 'ഒരു PDF ഫയൽ ഇവിടെ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ ഡ്രോപ്പ് ചെയ്യുക',
+        qualityStd: 'സാധാരണം (1.5x)',
+        qualityHigh: 'ഉയർന്ന ക്വാളിറ്റി (2.2x)',
+        renderImages: 'ചിത്രങ്ങളാക്കുക',
+        downloadZip: 'എല്ലാം ഡൗൺലോഡ് (ZIP)',
+        mergeTitle: 'ഒന്നിലധികം PDF-കൾ കൂട്ടിച്ചേർക്കുക',
+        mergeDesc: 'രണ്ടോ അതിലധികമോ PDF ഫയലുകൾ ഇഷ്ടമുള്ള ക്രമത്തിൽ ഒരൊറ്റ PDF ആക്കാം.',
+        dropPdfs: 'ഒന്നിലധികം PDF ഫയലുകൾ ഇവിടെ തിരഞ്ഞെടുക്കുക',
+        mergeHint: 'കുറഞ്ഞത് 2 PDF ഫയലുകൾ തിരഞ്ഞെടുക്കുക',
+        mergeAndDownload: 'കൂട്ടിച്ചേർത്ത് ഡൗൺലോഡ് ചെയ്യുക',
+        splitTitle: 'PDF പേജുകൾ വേർതിരിക്കുക (എല്ലാ ഓപ്ഷനുകളും)',
+        splitDesc: 'ആവശ്യമുള്ള പേജുകൾ മാത്രം എടുക്കാം, ഓരോ പേജും വേറെ PDF ആക്കാം (ZIP), ഗ്രൂപ്പുകളായി മുറിക്കാം, അല്ലെങ്കിൽ വേണ്ടാത്ത പേജുകൾ ഒഴിവാക്കാം.',
+        pageRangeLabel: 'വേർതിരിക്കേണ്ട പേജുകൾ (ഉദാ: 1-3, 5, 7)',
+        presetFirst: 'ആദ്യ പേജ്',
+        presetLast: 'അവസാന പേജ്',
+        presetOdd: 'ഒറ്റ പേജുകൾ',
+        presetEven: 'ഇരട്ട പേജുകൾ',
+        extractAndDownload: 'വേർതിരിച്ച് ഡൗൺലോഡ് ചെയ്യുക',
+        txt2pdfTitle: 'ടെക്സ്റ്റും നോട്ടുകളും PDF ആക്കുക',
+        txt2pdfDesc: 'മലയാളത്തിലോ ഇംഗ്ലീഷിലോ എഴുതിയതോ പേസ്റ്റ് ചെയ്തതോ ആയ വിവരങ്ങൾ PDF ആക്കാം. .txt ഫയലും ലോഡ് ചെയ്യാം.',
+        uploadTxt: '.TXT ഫയൽ ചേർക്കുക',
+        docTitle: 'തലക്കെട്ട് (നിർബന്ധമില്ല)',
+        fontSize: 'അക്ഷര വലിപ്പം',
+        docContent: 'ഉള്ളടക്കം',
+        generatePdf: 'PDF നിർമ്മിക്കുക',
+        rotateTitle: 'PDF പേജുകൾ തിരിക്കുക',
+        rotateDesc: 'തലതിരിഞ്ഞ സ്കാൻ ചെയ്ത PDF പേജുകൾ ശരിയായ ദിശയിലേക്ക് തിരിക്കാം.',
+        rotateAndDownload: 'തിരിച്ച് ഡൗൺലോഡ് ചെയ്യുക',
+        feat1Title: '100% സുരക്ഷിതം',
+        feat1Desc: 'എല്ലാം നിങ്ങളുടെ ബ്രൗസറിൽ തന്നെയാണ് നടക്കുന്നത്; ഫയലുകൾ എങ്ങും അപ്‌ലോഡ് ചെയ്യുന്നില്ല.',
+        feat2Title: 'വേഗമേറിയതും പരിധിയില്ലാത്തതും',
+        feat2Desc: 'ലോഗിൻ ചെയ്യേണ്ടതില്ല, വാട്ടർമാർക്കും ദിവസേനയുള്ള പരിധിയുമില്ല.',
+        feat3Title: 'മൊബൈലിലും കമ്പ്യൂട്ടറിലും',
+        feat3Desc: 'ആൻഡ്രോയിഡ്, ഐഫോൺ, ടാബ്‌ലെറ്റ്, ലാപ്‌ടോപ്പ് എന്നിവയിലെല്ലാം ഭംഗിയായി പ്രവർത്തിക്കും.',
+        enterBtn: 'PDF EDITOR തുറക്കുക',
+        creatorCreditEn: 'Created by Muhammed Muzammil KA in Muhatppuzha',
+        creatorCreditMl: 'മുഹമ്മദ് മുസമ്മിൽ കെ എ (Muhatppuzha) നിർമ്മിച്ച ഔദ്യോഗിക PDF EDITOR',
+        toolEditor: 'PDF എഡിറ്റർ',
+        toolCompress: 'PDF കംപ്രസ്',
+        toolOrganize: 'പേജ് ക്രമീകരണം',
+        toolWatermark: 'വാട്ടർമാർക്ക് & #',
+        editorTitle: 'പൂർണ്ണ PDF എഡിറ്റർ',
+        editorDesc: 'PDF പേജിൽ നേരിട്ട് എഴുതാനും (മലയാളം & ഇംഗ്ലീഷ്), വരയ്ക്കാനും, ഹൈലൈറ്റ് ചെയ്യാനും, ഒപ്പും (Sign) ചിത്രവും ചേർക്കാനും കഴിയും.',
+        edPen: 'വരയ്ക്കുക',
+        edHighlight: 'ഹൈലൈറ്റ്',
+        edText: 'ടെക്സ്റ്റ്',
+        edWhiteout: 'വൈറ്റ്ഔട്ട്',
+        edBox: 'ബോക്സ്',
+        edSign: 'ഒപ്പ് (Sign)',
+        edImage: 'ചിത്രം',
+        edSaveBtn: 'എഡിറ്റ് ചെയ്ത PDF ഡൗൺലോഡ് ചെയ്യുക',
+        compressTitle: 'PDF സൈസ് കുറയ്ക്കുക (Compress)',
+        compressDesc: 'വാട്സ്ആപ്പ്, ഇമെയിൽ, ഓൺലൈൻ അപേക്ഷകൾക്കായി വലിയ PDF ഫയലുകളുടെ സൈസ് സുരക്ഷിതമായി കുറയ്ക്കാം.',
+        compressBtn: 'കംപ്രസ് ചെയ്ത് ഡൗൺലോഡ് ചെയ്യുക',
+        orgTitle: 'PDF പേജുകൾ ക്രമീകരിക്കുക',
+        orgDesc: 'പേജുകളുടെ ക്രമം മാറ്റുക, തിരിക്കുക, ആവശ്യമില്ലാത്ത പേജുകൾ നീക്കം ചെയ്യുക.',
+        orgSaveBtn: 'ക്രമീകരിച്ച PDF ഡൗൺലോഡ് ചെയ്യുക',
+        wmTitle: 'വാട്ടർമാർക്കും പേജ് നമ്പറും',
+        wmDesc: 'മലയാളത്തിലോ ഇംഗ്ലീഷിലോ വാട്ടർമാർക്കും ഓട്ടോമാറ്റിക് പേജ് നമ്പറുകളും ചേർക്കാം.',
+        wmApplyBtn: 'വാട്ടർമാർക്ക് ചേർത്ത് ഡൗൺലോഡ് ചെയ്യുക',
+        footerNote: 'സൗജന്യവും സുരക്ഷിതവുമായ PDF കൺവെർട്ടർ',
+      },
+    };
+
+    let currentLang = 'en';
+
+    // =========================================================
+    // 2. APPLICATION STATE & HELPERS
+    // =========================================================
+    const state = {
+      activeTool: 'editor',
+      images: [],
+      p2iFile: null,
+      p2iRendered: [],
+      mergeFiles: [],
+      splitFile: null,
+      splitMode: 'extract',
+      rotFile: null,
+      rotAngle: 90,
+      compFile: null,
+      compLevel: 'recommended',
+      compResultBlob: null,
+      compResultName: '',
+      orgFile: null,
+      wmFile: null,
+      editor: {
+        bytes: null,
+        fileName: '',
+        pdfDocJs: null,
+        totalPages: 0,
+        currentPage: 1,
+        tool: 'pen',
+        color: '#dc2626',
+        size: 4,
+        annotations: {},
+        isDrawing: false,
+        currentObj: null,
+        pendingImage: null,
+      },
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function safeName(raw, fallback) {
+      const cleaned = (raw || '').trim().replace(/[<>:"/\\|?*]+/g, '-').replace(/\.pdf$/i, '');
+      return cleaned || fallback;
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = $('toastContainer');
+      const colors = {
+        success: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+        error: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200',
+        info: 'border-indigo-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100',
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function setButtonBusy(btn, isBusy, originalText) {
+      if (!btn) return;
+      btn.disabled = isBusy;
+      if (isBusy) {
+        btn.dataset.origHtml = btn.innerHTML;
+        btn.innerHTML = `<svg class="h-4 w-4 spinner" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${originalText || 'Processing...'}</span>`;
+      } else if (btn.dataset.origHtml) {
+        btn.innerHTML = btn.dataset.origHtml;
+        delete btn.dataset.origHtml;
+      }
+    }
+
+    function setupDropzone(zoneEl, inputEl, onFiles) {
+      if (!zoneEl || !inputEl) return;
+      zoneEl.addEventListener('click', () => inputEl.click());
+      inputEl.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          onFiles(Array.from(e.target.files));
+          inputEl.value = '';
+        }
+      });
+      ['dragenter', 'dragover'].forEach((evt) => {
+        zoneEl.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zoneEl.classList.add('dropzone-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        zoneEl.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zoneEl.classList.remove('dropzone-active');
+        });
+      });
+      zoneEl.addEventListener('drop', (e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) onFiles(Array.from(files));
+      });
+    }
+
+    function ensurePdfJsReady() {
+      if (!window.pdfjsLib) {
+        throw new Error('PDF viewer library is still loading. Please try again in a moment.');
+      }
+      if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+      return window.pdfjsLib;
+    }
+
+    // =========================================================
+    // 3. THEME, LANGUAGE & NAVIGATION TABS
+    // =========================================================
+    function applyLanguage(lang) {
+      currentLang = lang;
+      const dict = i18n[lang];
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      $('langLabel').textContent = lang === 'en' ? 'മലയാളം' : 'English';
+      updateImageSummary();
+      updateMergeSummary();
+    }
+
+    function selectTool(toolName) {
+      state.activeTool = toolName;
+      document.querySelectorAll('.tool-tab').forEach((btn) => {
+        const isActive = btn.dataset.tool === toolName;
+        btn.classList.toggle('border-indigo-500', isActive);
+        btn.classList.toggle('bg-white', isActive);
+        btn.classList.toggle('shadow-md', isActive);
+        btn.classList.toggle('ring-2', isActive);
+        btn.classList.toggle('ring-indigo-500/20', isActive);
+        btn.classList.toggle('dark:bg-slate-800', isActive);
+        btn.classList.toggle('dark:border-indigo-400', isActive);
+
+        btn.classList.toggle('border-slate-200', !isActive);
+        btn.classList.toggle('bg-white/75', !isActive);
+        btn.classList.toggle('dark:border-slate-800', !isActive);
+        btn.classList.toggle('dark:bg-slate-900/60', !isActive);
+      });
+
+      document.querySelectorAll('.tool-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `panel-${toolName}`);
+      });
+    }
+
+    // =========================================================
+    // 4. TOOL 1: IMAGES TO PDF
+    // =========================================================
+    function addImageFiles(files) {
+      const valid = files.filter((f) => f.type.startsWith('image/'));
+      if (valid.length === 0) {
+        showToast(currentLang === 'ml' ? 'ദയവായി JPG, PNG അല്ലെങ്കിൽ WebP ചിത്രങ്ങൾ തിരഞ്ഞെടുക്കുക.' : 'Please select valid image files (JPG, PNG, WebP).', 'error');
+        return;
+      }
+      valid.forEach((file) => {
+        state.images.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          file,
+          url: URL.createObjectURL(file),
+          name: file.name,
+          size: file.size,
+        });
+      });
+      renderImageGrid();
+    }
+
+    function updateImageSummary() {
+      const totalSize = state.images.reduce((sum, img) => sum + img.size, 0);
+      $('imgSummary').textContent = currentLang === 'ml'
+        ? `${state.images.length} ചിത്രങ്ങൾ (${formatBytes(totalSize)})`
+        : `${state.images.length} image${state.images.length === 1 ? '' : 's'} (${formatBytes(totalSize)})`;
+    }
+
+    function renderImageGrid() {
+      const grid = $('imgPreviewGrid');
+      const hasItems = state.images.length > 0;
+      $('imgControls').classList.toggle('hidden', !hasItems);
+      $('imgClearBtn').classList.toggle('hidden', !hasItems);
+      updateImageSummary();
+      grid.innerHTML = '';
+
+      state.images.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80';
+        card.innerHTML = `
+          <div class="relative aspect-[4/5] w-full overflow-hidden bg-slate-200/70 dark:bg-slate-900">
+            <img src="${item.url}" alt="${escapeHtml(item.name)}" class="h-full w-full object-cover" />
+            <span class="absolute left-2 top-2 rounded-lg bg-slate-900/75 px-2 py-0.5 text-[11px] font-bold text-white">${idx + 1}</span>
+            <button type="button" data-action="remove" data-idx="${idx}" aria-label="Remove image" class="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-rose-600/90 text-white shadow transition hover:bg-rose-500">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-1 px-2.5 py-2">
+            <span class="truncate text-[11px] font-medium text-slate-600 dark:text-slate-300" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
+            <div class="flex shrink-0 gap-1">
+              <button type="button" data-action="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} class="rounded-md bg-slate-200/80 px-1.5 py-0.5 text-xs font-bold text-slate-700 hover:bg-indigo-100 hover:text-indigo-700 disabled:opacity-30 dark:bg-slate-700 dark:text-slate-200">←</button>
+              <button type="button" data-action="down" data-idx="${idx}" ${idx === state.images.length - 1 ? 'disabled' : ''} class="rounded-md bg-slate-200/80 px-1.5 py-0.5 text-xs font-bold text-slate-700 hover:bg-indigo-100 hover:text-indigo-700 disabled:opacity-30 dark:bg-slate-700 dark:text-slate-200">→</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('button[data-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.idx);
+          const action = btn.dataset.action;
+          if (action === 'remove') {
+            URL.revokeObjectURL(state.images[i].url);
+            state.images.splice(i, 1);
+          } else if (action === 'up' && i > 0) {
+            [state.images[i - 1], state.images[i]] = [state.images[i], state.images[i - 1]];
+          } else if (action === 'down' && i < state.images.length - 1) {
+            [state.images[i + 1], state.images[i]] = [state.images[i], state.images[i + 1]];
+          }
+          renderImageGrid();
+        });
+      });
+    }
+
+    function normalizeImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+            resolve({
+              dataUrl: canvas.toDataURL('image/jpeg', 0.92),
+              width: img.naturalWidth,
+              height: img.naturalHeight,
+            });
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.onerror = () => reject(new Error('Could not decode one of the images.'));
+        img.src = url;
+      });
+    }
+
+    async function convertImagesToPdf() {
+      if (state.images.length === 0) return;
+      if (!window.jspdf) {
+        showToast('PDF engine is still loading. Please retry.', 'error');
+        return;
+      }
+      const btn = $('imgConvertBtn');
+      setButtonBusy(btn, true, currentLang === 'ml' ? 'തയ്യാറാക്കുന്നു...' : 'Building PDF...');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pageSize = $('imgPageSize').value;
+        const orientationPref = $('imgOrientation').value;
+        const margin = Number($('imgMargin').value);
+
+        let pdf = null;
+
+        for (let i = 0; i < state.images.length; i++) {
+          const norm = await normalizeImage(state.images[i].url);
+          const isLandscapeImg = norm.width > norm.height;
+
+          if (pageSize === 'fit') {
+            const mmW = Math.max(20, (norm.width * 25.4) / 96);
+            const mmH = Math.max(20, (norm.height * 25.4) / 96);
+            const orient = mmW > mmH ? 'landscape' : 'portrait';
+            if (i === 0) {
+              pdf = new jsPDF({ orientation: orient, unit: 'mm', format: [mmW, mmH] });
+            } else {
+              pdf.addPage([mmW, mmH], orient);
+            }
+            pdf.addImage(norm.dataUrl, 'JPEG', 0, 0, mmW, mmH, undefined, 'FAST');
+          } else {
+            const orient = orientationPref === 'auto'
+              ? (isLandscapeImg ? 'landscape' : 'portrait')
+              : orientationPref;
+            if (i === 0) {
+              pdf = new jsPDF({ orientation: orient, unit: 'mm', format: pageSize });
+            } else {
+              pdf.addPage(pageSize, orient);
+            }
+            const pageW = pdf.internal.pageSize.getWidth();
+            const pageH = pdf.internal.pageSize.getHeight();
+            const availW = pageW - margin * 2;
+            const availH = pageH - margin * 2;
+
+            const imgRatio = norm.width / norm.height;
+            const boxRatio = availW / availH;
+            let drawW, drawH;
+            if (imgRatio > boxRatio) {
+              drawW = availW;
+              drawH = availW / imgRatio;
+            } else {
+              drawH = availH;
+              drawW = availH * imgRatio;
+            }
+            const x = (pageW - drawW) / 2;
+            const y = (pageH - drawH) / 2;
+            pdf.addImage(norm.dataUrl, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
+          }
+        }
+
+        const outName = `${safeName($('imgOutputName').value, 'converted-images')}.pdf`;
+        pdf.save(outName);
+        showToast(currentLang === 'ml' ? 'PDF വിജയകരമായി ഡൗൺലോഡ് ചെയ്തു!' : 'PDF created and downloaded!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Conversion failed.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 5. TOOL 2: PDF TO IMAGES
+    // =========================================================
+    function loadPdfForImages(files) {
+      const file = files.find((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (!file) {
+        showToast(currentLang === 'ml' ? 'ദയവായി ഒരു PDF ഫയൽ തിരഞ്ഞെടുക്കുക.' : 'Please select a valid PDF file.', 'error');
+        return;
+      }
+      state.p2iFile = file;
+      state.p2iRendered = [];
+      $('p2iFileName').textContent = file.name;
+      $('p2iFileMeta').textContent = formatBytes(file.size);
+      $('p2iControls').classList.remove('hidden');
+      $('p2iClearBtn').classList.remove('hidden');
+      $('p2iResultBar').classList.add('hidden');
+      $('p2iResultBar').classList.remove('flex');
+      $('p2iPreviewGrid').innerHTML = '';
+      $('p2iProgressWrap').classList.add('hidden');
+    }
+
+    async function renderPdfToImages() {
+      if (!state.p2iFile) return;
+      const btn = $('p2iConvertBtn');
+      setButtonBusy(btn, true, currentLang === 'ml' ? 'മാറ്റുന്നു...' : 'Converting...');
+      $('p2iPreviewGrid').innerHTML = '';
+      $('p2iResultBar').classList.add('hidden');
+      $('p2iResultBar').classList.remove('flex');
+      $('p2iProgressWrap').classList.remove('hidden');
+      state.p2iRendered = [];
+
+      try {
+        const pdfjsLib = ensurePdfJsReady();
+        const arrayBuf = await state.p2iFile.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+        const total = pdfDoc.numPages;
+        const mime = $('p2iFormat').value;
+        const ext = mime === 'image/png' ? 'png' : 'jpg';
+        const scale = Number($('p2iScale').value);
+        const baseName = safeName(state.p2iFile.name, 'document');
+
+        for (let pageNum = 1; pageNum <= total; pageNum++) {
+          const pct = Math.round(((pageNum - 1) / total) * 100);
+          $('p2iProgressText').textContent = currentLang === 'ml'
+            ? `പേജ് ${pageNum} / ${total} മാറ്റുന്നു...`
+            : `Rendering page ${pageNum} of ${total}...`;
+          $('p2iProgressPct').textContent = `${pct}%`;
+          $('p2iProgressBar').style.width = `${pct}%`;
+
+          const page = await pdfDoc.getPage(pageNum);
+          const viewport = page.getViewport({ scale });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const dataUrl = canvas.toDataURL(mime, 0.92);
+          const blob = await new Promise((res) => canvas.toBlob(res, mime, 0.92));
+          state.p2iRendered.push({ pageNum, dataUrl, blob, ext, filename: `${baseName}-page-${pageNum}.${ext}` });
+
+          const card = document.createElement('div');
+          card.className = 'overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm dark:border-slate-700 dark:bg-slate-800';
+          card.innerHTML = `
+            <div class="bg-white p-2 dark:bg-slate-900">
+              <img src="${dataUrl}" alt="Page ${pageNum}" class="h-auto w-full rounded-lg border border-slate-100 dark:border-slate-800" />
+            </div>
+            <div class="flex items-center justify-between px-3 py-2.5">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Page ${pageNum}</span>
+              <button type="button" data-dl-idx="${pageNum - 1}" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500 active:scale-95">Download</button>
+            </div>
+          `;
+          card.querySelector('button').addEventListener('click', () => {
+            const entry = state.p2iRendered[pageNum - 1];
+            triggerDownload(entry.blob, entry.filename);
+          });
+          $('p2iPreviewGrid').appendChild(card);
+        }
+
+        $('p2iProgressBar').style.width = '100%';
+        $('p2iProgressPct').textContent = '100%';
+        $('p2iProgressText').textContent = currentLang === 'ml' ? 'പൂർത്തിയായി!' : 'Done!';
+        $('p2iResultCount').textContent = currentLang === 'ml'
+          ? `${total} പേജുകൾ വിജയകരമായി ചിത്രങ്ങളാക്കി!`
+          : `Successfully converted ${total} page${total === 1 ? '' : 's'}!`;
+        $('p2iResultBar').classList.remove('hidden');
+        $('p2iResultBar').classList.add('flex');
+        showToast(currentLang === 'ml' ? 'എല്ലാ പേജുകളും ചിത്രങ്ങളാക്കി!' : 'PDF pages converted to images!', 'success');
+      } catch (err) {
+        console.error(err);
+        const msg = err?.name === 'PasswordException'
+          ? (currentLang === 'ml' ? 'ഈ PDF പാസ്‌വേഡ് ലോക്ക് ഉള്ളതാണ്.' : 'This PDF is password-protected.')
+          : (err.message || 'Failed to render PDF.');
+        showToast(msg, 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    async function downloadAllAsZip() {
+      if (state.p2iRendered.length === 0) return;
+      if (!window.JSZip) {
+        showToast('ZIP library is still loading. Please retry.', 'error');
+        return;
+      }
+      const btn = $('p2iZipBtn');
+      setButtonBusy(btn, true, 'Zipping...');
+      try {
+        const zip = new JSZip();
+        state.p2iRendered.forEach((item) => {
+          zip.file(item.filename, item.blob);
+        });
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const baseName = safeName(state.p2iFile?.name, 'pdf-images');
+        triggerDownload(zipBlob, `${baseName}-images.zip`);
+        showToast(currentLang === 'ml' ? 'ZIP ഫയൽ ഡൗൺലോഡ് ചെയ്തു!' : 'ZIP downloaded!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not create ZIP archive.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 6. TOOL 3: MERGE PDFs
+    // =========================================================
+    async function addMergeFiles(files) {
+      if (!window.PDFLib) {
+        showToast('PDF engine is still loading. Please retry.', 'error');
+        return;
+      }
+      const valid = files.filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (valid.length === 0) {
+        showToast(currentLang === 'ml' ? 'ദയവായി PDF ഫയലുകൾ തിരഞ്ഞെടുക്കുക.' : 'Please select valid PDF files.', 'error');
+        return;
+      }
+
+      for (const file of valid) {
+        try {
+          const bytes = await file.arrayBuffer();
+          const doc = await window.PDFLib.PDFDocument.load(bytes);
+          state.mergeFiles.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            name: file.name,
+            size: file.size,
+            bytes,
+            pageCount: doc.getPageCount(),
+          });
+        } catch (err) {
+          console.error(err);
+          showToast(`Could not open "${file.name}". It may be encrypted or damaged.`, 'error');
+        }
+      }
+      renderMergeList();
+    }
+
+    function updateMergeSummary() {
+      const totalPages = state.mergeFiles.reduce((s, f) => s + f.pageCount, 0);
+      $('mergeSummary').textContent = currentLang === 'ml'
+        ? `${state.mergeFiles.length} ഫയലുകൾ • ആകെ ${totalPages} പേജുകൾ`
+        : `${state.mergeFiles.length} file${state.mergeFiles.length === 1 ? '' : 's'} • ${totalPages} total pages`;
+    }
+
+    function renderMergeList() {
+      const hasItems = state.mergeFiles.length > 0;
+      $('mergeControls').classList.toggle('hidden', !hasItems);
+      $('mergeClearBtn').classList.toggle('hidden', !hasItems);
+      updateMergeSummary();
+
+      const list = $('mergeList');
+      list.innerHTML = '';
+      state.mergeFiles.forEach((f, idx) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/60';
+        li.innerHTML = `
+          <div class="flex min-w-0 items-center gap-3">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-xs font-extrabold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">${idx + 1}</span>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-slate-800 dark:text-white">${escapeHtml(f.name)}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">${f.pageCount} page${f.pageCount === 1 ? '' : 's'} • ${formatBytes(f.size)}</p>
+            </div>
+          </div>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <button type="button" data-action="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-400 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">↑</button>
+            <button type="button" data-action="down" data-idx="${idx}" ${idx === state.mergeFiles.length - 1 ? 'disabled' : ''} class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-400 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">↓</button>
+            <button type="button" data-action="remove" data-idx="${idx}" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:border-rose-400 hover:bg-rose-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-rose-950/60">✕</button>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+
+      list.querySelectorAll('button[data-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.idx);
+          const act = btn.dataset.action;
+          if (act === 'remove') state.mergeFiles.splice(i, 1);
+          else if (act === 'up' && i > 0) [state.mergeFiles[i - 1], state.mergeFiles[i]] = [state.mergeFiles[i], state.mergeFiles[i - 1]];
+          else if (act === 'down' && i < state.mergeFiles.length - 1) [state.mergeFiles[i + 1], state.mergeFiles[i]] = [state.mergeFiles[i], state.mergeFiles[i + 1]];
+          renderMergeList();
+        });
+      });
+    }
+
+    async function mergePdfs() {
+      if (state.mergeFiles.length < 2) {
+        showToast(currentLang === 'ml' ? 'കുറഞ്ഞത് 2 PDF ഫയലുകളെങ്കിലും തിരഞ്ഞെടുക്കുക.' : 'Please add at least 2 PDF files to merge.', 'error');
+        return;
+      }
+      const btn = $('mergeBtn');
+      setButtonBusy(btn, true, currentLang === 'ml' ? 'കൂട്ടിച്ചേർക്കുന്നു...' : 'Merging...');
+      try {
+        const mergedPdf = await window.PDFLib.PDFDocument.create();
+        for (const item of state.mergeFiles) {
+          const src = await window.PDFLib.PDFDocument.load(item.bytes);
+          const pages = await mergedPdf.copyPages(src, src.getPageIndices());
+          pages.forEach((p) => mergedPdf.addPage(p));
+        }
+        const pdfBytes = await mergedPdf.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        triggerDownload(blob, `${safeName($('mergeOutputName').value, 'merged-document')}.pdf`);
+        showToast(currentLang === 'ml' ? 'PDF-കൾ വിജയകരമായി കൂട്ടിച്ചേർത്തു!' : 'PDFs merged and downloaded!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Merge failed. Please check the PDF files.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 7. TOOL 4: SPLIT / EXTRACT PDF PAGES (ALL OPTIONS)
+    // =========================================================
+    async function loadSplitFile(files) {
+      if (!window.PDFLib) {
+        showToast('PDF engine is still loading. Please retry.', 'error');
+        return;
+      }
+      const file = files.find((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (!file) {
+        showToast('Please select a valid PDF file.', 'error');
+        return;
+      }
+      try {
+        const bytes = await file.arrayBuffer();
+        const doc = await window.PDFLib.PDFDocument.load(bytes);
+        const pageCount = doc.getPageCount();
+        state.splitFile = { file, name: file.name, bytes, pageCount };
+        $('splitFileName').textContent = file.name;
+        $('splitPageCount').textContent = `${pageCount} page${pageCount === 1 ? '' : 's'}`;
+        $('splitRangeInput').value = '1';
+        $('splitControls').classList.remove('hidden');
+        $('splitClearBtn').classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not read PDF. It may be encrypted.', 'error');
+      }
+    }
+
+    function parsePageRange(raw, maxPages) {
+      const cleaned = raw.trim();
+      if (!cleaned) return [];
+      const set = new Set();
+      const parts = cleaned.split(',');
+      for (const part of parts) {
+        const token = part.trim();
+        if (!token) continue;
+        if (token.includes('-')) {
+          const [startStr, endStr] = token.split('-').map((s) => s.trim());
+          const start = parseInt(startStr, 10);
+          const end = parseInt(endStr, 10);
+          if (isNaN(start) || isNaN(end) || start < 1 || end < 1 || start > end || end > maxPages) {
+            throw new Error(`Invalid range "${token}". Valid pages: 1 to ${maxPages}.`);
+          }
+          for (let p = start; p <= end; p++) set.add(p - 1);
+        } else {
+          const p = parseInt(token, 10);
+          if (isNaN(p) || p < 1 || p > maxPages) {
+            throw new Error(`Invalid page "${token}". Valid pages: 1 to ${maxPages}.`);
+          }
+          set.add(p - 1);
+        }
+      }
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    async function extractPages() {
+      if (!state.splitFile) return;
+      const btn = $('splitBtn');
+      const mode = state.splitMode;
+      const baseName = safeName(state.splitFile.name, 'document');
+
+      try {
+        if (mode === 'extract') {
+          const indices = parsePageRange($('splitRangeInput').value, state.splitFile.pageCount);
+          if (indices.length === 0) {
+            showToast('Please enter at least one page number.', 'error');
+            return;
+          }
+          setButtonBusy(btn, true, 'Extracting...');
+          const src = await window.PDFLib.PDFDocument.load(state.splitFile.bytes);
+          const out = await window.PDFLib.PDFDocument.create();
+          const pages = await out.copyPages(src, indices);
+          pages.forEach((p) => out.addPage(p));
+          const pdfBytes = await out.save();
+          triggerDownload(new Blob([pdfBytes], { type: 'application/pdf' }), `${baseName}-extracted.pdf`);
+          showToast(`Extracted ${indices.length} page${indices.length === 1 ? '' : 's'}!`, 'success');
+        } else if (mode === 'remove') {
+          const removeIndices = new Set(parsePageRange($('splitRangeInput').value, state.splitFile.pageCount));
+          const keep = [];
+          for (let i = 0; i < state.splitFile.pageCount; i++) {
+            if (!removeIndices.has(i)) keep.push(i);
+          }
+          if (keep.length === 0) {
+            showToast('You cannot remove every page from the PDF.', 'error');
+            return;
+          }
+          setButtonBusy(btn, true, 'Removing...');
+          const src = await window.PDFLib.PDFDocument.load(state.splitFile.bytes);
+          const out = await window.PDFLib.PDFDocument.create();
+          const pages = await out.copyPages(src, keep);
+          pages.forEach((p) => out.addPage(p));
+          const pdfBytes = await out.save();
+          triggerDownload(new Blob([pdfBytes], { type: 'application/pdf' }), `${baseName}-removed.pdf`);
+          showToast(`Removed ${removeIndices.size} page(s). Kept ${keep.length} page(s)!`, 'success');
+        } else if (mode === 'every') {
+          if (!window.JSZip) throw new Error('ZIP library still loading. Try again.');
+          setButtonBusy(btn, true, 'Splitting...');
+          const src = await window.PDFLib.PDFDocument.load(state.splitFile.bytes);
+          const zip = new JSZip();
+          for (let i = 0; i < state.splitFile.pageCount; i++) {
+            const single = await window.PDFLib.PDFDocument.create();
+            const [pg] = await single.copyPages(src, [i]);
+            single.addPage(pg);
+            zip.file(`${baseName}-page-${i + 1}.pdf`, await single.save());
+          }
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(zipBlob, `${baseName}-all-pages.zip`);
+          showToast(`Split into ${state.splitFile.pageCount} PDF files (ZIP)!`, 'success');
+        } else if (mode === 'groups') {
+          if (!window.JSZip) throw new Error('ZIP library still loading. Try again.');
+          const rawGroups = $('splitGroupsInput').value.split(';').map((g) => g.trim()).filter(Boolean);
+          if (rawGroups.length === 0) {
+            showToast('Enter range groups separated by semicolon (e.g., 1-2; 3-4).', 'error');
+            return;
+          }
+          setButtonBusy(btn, true, 'Splitting...');
+          const src = await window.PDFLib.PDFDocument.load(state.splitFile.bytes);
+          const zip = new JSZip();
+          for (let g = 0; g < rawGroups.length; g++) {
+            const indices = parsePageRange(rawGroups[g], state.splitFile.pageCount);
+            if (!indices.length) continue;
+            const part = await window.PDFLib.PDFDocument.create();
+            const pages = await part.copyPages(src, indices);
+            pages.forEach((p) => part.addPage(p));
+            zip.file(`${baseName}-part-${g + 1}.pdf`, await part.save());
+          }
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(zipBlob, `${baseName}-groups.zip`);
+          showToast(`Created ${rawGroups.length} split PDF group(s) in ZIP!`, 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Split failed.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 8. TOOL 5: TEXT TO PDF (English + Malayalam Unicode)
+    // =========================================================
+    function hasNonLatin1(str) {
+      return /[^\x00-\x7F\u00A0-\u00FF]/.test(str);
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const lines = [];
+      const paragraphs = text.replace(/\r\n/g, '\n').split('\n');
+      for (const para of paragraphs) {
+        if (!para.trim()) {
+          lines.push('');
+          continue;
+        }
+        const words = para.split(' ');
+        let current = '';
+        for (const word of words) {
+          const candidate = current ? `${current} ${word}` : word;
+          if (ctx.measureText(candidate).width <= maxWidth) {
+            current = candidate;
+          } else {
+            if (current) lines.push(current);
+            if (ctx.measureText(word).width > maxWidth) {
+              let chunk = '';
+              for (const ch of Array.from(word)) {
+                if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+                  lines.push(chunk);
+                  chunk = ch;
+                } else {
+                  chunk += ch;
+                }
+              }
+              current = chunk;
+            } else {
+              current = word;
+            }
+          }
+        }
+        if (current) lines.push(current);
+      }
+      return lines;
+    }
+
+    async function convertTextToPdf() {
+      const title = $('txtTitle').value.trim();
+      const body = $('txtBody').value;
+      const fontPt = Number($('txtFontSize').value);
+
+      if (!title && !body.trim()) {
+        showToast(currentLang === 'ml' ? 'ദയവായി എന്തെങ്കിലും ടെക്സ്റ്റ് എഴുതുകയോ പേസ്റ്റ് ചെയ്യുകയോ ചെയ്യുക.' : 'Please type or paste some text first.', 'error');
+        return;
+      }
+      if (!window.jspdf) {
+        showToast('PDF engine is still loading. Please retry.', 'error');
+        return;
+      }
+
+      const btn = $('txtConvertBtn');
+      setButtonBusy(btn, true, 'Generating...');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const fullCheck = `${title}\n${body}`;
+
+        if (!hasNonLatin1(fullCheck)) {
+          const pageW = pdf.internal.pageSize.getWidth();
+          const pageH = pdf.internal.pageSize.getHeight();
+          const margin = 18;
+          const usableW = pageW - margin * 2;
+          let y = margin + 4;
+
+          if (title) {
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(fontPt + 7);
+            const titleLines = pdf.splitTextToSize(title, usableW);
+            pdf.text(titleLines, margin, y);
+            y += titleLines.length * ((fontPt + 7) * 0.45) + 4;
+            pdf.setDrawColor(203, 213, 225);
+            pdf.line(margin, y, pageW - margin, y);
+            y += 8;
+          }
+
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(fontPt);
+          const lineH = fontPt * 0.52;
+          const bodyLines = pdf.splitTextToSize(body.replace(/\r\n/g, '\n'), usableW);
+
+          for (const line of bodyLines) {
+            if (y > pageH - margin) {
+              pdf.addPage();
+              y = margin + 4;
+            }
+            pdf.text(line, margin, y);
+            y += lineH;
+          }
+
+          const totalPages = pdf.getNumberOfPages();
+          pdf.setFontSize(9);
+          pdf.setTextColor(148, 163, 184);
+          for (let p = 1; p <= totalPages; p++) {
+            pdf.setPage(p);
+            pdf.text(`Page ${p} / ${totalPages}`, pageW / 2, pageH - 9, { align: 'center' });
+          }
+        } else {
+          if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+          const cw = 1240;
+          const ch = 1754;
+          const pad = 100;
+          const maxW = cw - pad * 2;
+          const fontPx = Math.round(fontPt * 2.15);
+          const lineH = Math.round(fontPx * 1.62);
+          const titlePx = Math.round((fontPt + 6) * 2.25);
+
+          const measureCanvas = document.createElement('canvas');
+          const mCtx = measureCanvas.getContext('2d');
+          mCtx.font = `400 ${fontPx}px "Noto Sans Malayalam", "Inter", sans-serif`;
+          const bodyLines = wrapCanvasLines(mCtx, body, maxW);
+
+          let titleLines = [];
+          if (title) {
+            mCtx.font = `700 ${titlePx}px "Noto Sans Malayalam", "Inter", sans-serif`;
+            titleLines = wrapCanvasLines(mCtx, title, maxW);
+          }
+
+          const pageCanvases = [];
+          let canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          let ctx = canvas.getContext('2d');
+          const initPage = () => {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.textBaseline = 'top';
+          };
+          initPage();
+          let y = pad;
+
+          if (titleLines.length > 0) {
+            ctx.font = `700 ${titlePx}px "Noto Sans Malayalam", "Inter", sans-serif`;
+            ctx.fillStyle = '#0f172a';
+            for (const tLine of titleLines) {
+              ctx.fillText(tLine, pad, y);
+              y += Math.round(titlePx * 1.45);
+            }
+            y += 14;
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(pad, y, maxW, 2);
+            y += 30;
+          }
+
+          ctx.font = `400 ${fontPx}px "Noto Sans Malayalam", "Inter", sans-serif`;
+          ctx.fillStyle = '#1e293b';
+
+          for (const line of bodyLines) {
+            if (y + lineH > ch - pad - 30) {
+              pageCanvases.push(canvas);
+              canvas = document.createElement('canvas');
+              canvas.width = cw;
+              canvas.height = ch;
+              ctx = canvas.getContext('2d');
+              initPage();
+              ctx.font = `400 ${fontPx}px "Noto Sans Malayalam", "Inter", sans-serif`;
+              ctx.fillStyle = '#1e293b';
+              y = pad;
+            }
+            if (line) ctx.fillText(line, pad, y);
+            y += lineH;
+          }
+          pageCanvases.push(canvas);
+
+          const total = pageCanvases.length;
+          pageCanvases.forEach((pCanvas, idx) => {
+            const pCtx = pCanvas.getContext('2d');
+            pCtx.font = '500 22px "Inter", sans-serif';
+            pCtx.fillStyle = '#94a3b8';
+            pCtx.textAlign = 'center';
+            pCtx.fillText(`Page ${idx + 1} / ${total}`, cw / 2, ch - 58);
+
+            if (idx > 0) pdf.addPage('a4', 'portrait');
+            pdf.addImage(pCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+          });
+        }
+
+        pdf.save(`${safeName(title, 'text-document')}.pdf`);
+        showToast(currentLang === 'ml' ? 'PDF വിജയകരമായി നിർമ്മിച്ചു!' : 'PDF generated and downloaded!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Could not generate PDF.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 9. TOOL 6: ROTATE PDF
+    // =========================================================
+    async function loadRotateFile(files) {
+      if (!window.PDFLib) {
+        showToast('PDF engine is still loading. Please retry.', 'error');
+        return;
+      }
+      const file = files.find((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (!file) {
+        showToast('Please select a valid PDF file.', 'error');
+        return;
+      }
+      try {
+        const bytes = await file.arrayBuffer();
+        const doc = await window.PDFLib.PDFDocument.load(bytes);
+        const pageCount = doc.getPageCount();
+        state.rotFile = { file, name: file.name, bytes, pageCount };
+        $('rotFileName').textContent = file.name;
+        $('rotPageCount').textContent = `${pageCount} page${pageCount === 1 ? '' : 's'}`;
+        $('rotControls').classList.remove('hidden');
+        $('rotClearBtn').classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not read PDF. It may be encrypted.', 'error');
+      }
+    }
+
+    async function rotatePdf() {
+      if (!state.rotFile) return;
+      const btn = $('rotBtn');
+      setButtonBusy(btn, true, 'Rotating...');
+      try {
+        const { PDFDocument, degrees } = window.PDFLib;
+        const doc = await PDFDocument.load(state.rotFile.bytes);
+        doc.getPages().forEach((page) => {
+          const current = page.getRotation().angle || 0;
+          page.setRotation(degrees((current + state.rotAngle) % 360));
+        });
+        const pdfBytes = await doc.save();
+        const baseName = safeName(state.rotFile.name, 'document');
+        triggerDownload(new Blob([pdfBytes], { type: 'application/pdf' }), `${baseName}-rotated.pdf`);
+        showToast(currentLang === 'ml' ? 'PDF തിരിച്ച് ഡൗൺലോഡ് ചെയ്തു!' : 'PDF rotated and downloaded!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Rotation failed.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 9B. FULL PDF EDITOR
+    // =========================================================
+    const editorImgCache = new Map();
+    function loadImageCached(dataUrl) {
+      if (editorImgCache.has(dataUrl)) return Promise.resolve(editorImgCache.get(dataUrl));
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => { editorImgCache.set(dataUrl, img); resolve(img); };
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+    }
+
+    async function drawAnnotationList(ctx, list, w, h, activeObj = null) {
+      ctx.clearRect(0, 0, w, h);
+      const items = activeObj ? [...(list || []), activeObj] : (list || []);
+      for (const obj of items) {
+        ctx.save();
+        if (obj.type === 'pen' || obj.type === 'highlight') {
+          if (!obj.points || obj.points.length === 0) { ctx.restore(); continue; }
+          ctx.strokeStyle = obj.color;
+          ctx.lineWidth = Math.max(1, obj.sizeRatio * w);
+          ctx.lineCap = obj.type === 'highlight' ? 'square' : 'round';
+          ctx.lineJoin = 'round';
+          if (obj.type === 'highlight') ctx.globalAlpha = 0.35;
+          ctx.beginPath();
+          ctx.moveTo(obj.points[0].x * w, obj.points[0].y * h);
+          for (let i = 1; i < obj.points.length; i++) {
+            ctx.lineTo(obj.points[i].x * w, obj.points[i].y * h);
+          }
+          if (obj.points.length === 1) {
+            ctx.lineTo(obj.points[0].x * w + 0.5, obj.points[0].y * h);
+          }
+          ctx.stroke();
+        } else if (obj.type === 'whiteout') {
+          ctx.fillStyle = obj.color || '#ffffff';
+          ctx.fillRect(obj.x * w, obj.y * h, obj.w * w, obj.h * h);
+        } else if (obj.type === 'rect') {
+          ctx.strokeStyle = obj.color;
+          ctx.lineWidth = Math.max(1.5, obj.sizeRatio * w);
+          ctx.strokeRect(obj.x * w, obj.y * h, obj.w * w, obj.h * h);
+        } else if (obj.type === 'text') {
+          const px = Math.max(10, Math.round(obj.fontRatio * w));
+          ctx.font = `${obj.bold ? '700' : '400'} ${px}px "Noto Sans Malayalam", "Inter", sans-serif`;
+          ctx.fillStyle = obj.color;
+          ctx.textBaseline = 'top';
+          ctx.fillText(obj.text, obj.x * w, obj.y * h);
+        } else if (obj.type === 'image' && obj.dataUrl) {
+          const img = await loadImageCached(obj.dataUrl);
+          const drawW = obj.w * w;
+          const drawH = drawW / obj.aspect;
+          ctx.drawImage(img, obj.x * w, obj.y * h, drawW, drawH);
+        }
+        ctx.restore();
+      }
+    }
+
+    function setEditorTool(toolName) {
+      state.editor.tool = toolName;
+      document.querySelectorAll('.ed-tool-btn').forEach((b) => {
+        const active = b.dataset.edTool === toolName;
+        b.classList.toggle('border-fuchsia-500', active);
+        b.classList.toggle('bg-fuchsia-100', active);
+        b.classList.toggle('text-fuchsia-800', active);
+        b.classList.toggle('dark:bg-fuchsia-950/70', active);
+        b.classList.toggle('dark:text-fuchsia-200', active);
+        b.classList.toggle('border-slate-300', !active);
+        b.classList.toggle('bg-white', !active);
+        b.classList.toggle('text-slate-700', !active);
+        b.classList.toggle('dark:border-slate-600', !active);
+        b.classList.toggle('dark:bg-slate-900', !active);
+        b.classList.toggle('dark:text-slate-200', !active);
+      });
+      $('edTextBar').classList.toggle('hidden', toolName !== 'text');
+      $('edTextBar').classList.toggle('flex', toolName === 'text');
+      $('edStampBar').classList.toggle('hidden', toolName !== 'image');
+      $('edStampBar').classList.toggle('flex', toolName === 'image');
+
+      if (toolName === 'whiteout') {
+        $('edColor').value = '#ffffff';
+        state.editor.color = '#ffffff';
+      } else if (toolName === 'highlight' && $('edColor').value === '#ffffff') {
+        $('edColor').value = '#facc15';
+        state.editor.color = '#facc15';
+      } else if (toolName === 'pen' && $('edColor').value === '#ffffff') {
+        $('edColor').value = '#dc2626';
+        state.editor.color = '#dc2626';
+      }
+
+      const hints = {
+        pen: 'Draw directly on the page with mouse or finger',
+        highlight: 'Drag across text to highlight',
+        text: 'Type text above, then click/tap the page to place it',
+        whiteout: 'Drag a box over content to cover/erase it',
+        rect: 'Drag to draw a rectangle box',
+        image: 'Tap anywhere on the page to stamp your signature/image',
+      };
+      $('edHintBar').textContent = hints[toolName] || '';
+    }
+
+    async function loadEditorPdf(files) {
+      const file = files.find((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (!file) {
+        showToast('Please select a valid PDF file.', 'error');
+        return;
+      }
+      try {
+        const pdfjsLib = ensurePdfJsReady();
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const pdfDocJs = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+        state.editor.bytes = bytes;
+        state.editor.fileName = file.name;
+        state.editor.pdfDocJs = pdfDocJs;
+        state.editor.totalPages = pdfDocJs.numPages;
+        state.editor.currentPage = 1;
+        state.editor.annotations = {};
+        $('edFileLabel').textContent = `${file.name} (${pdfDocJs.numPages} page${pdfDocJs.numPages === 1 ? '' : 's'})`;
+        $('edWorkspace').classList.remove('hidden');
+        $('edClearFileBtn').classList.remove('hidden');
+        setEditorTool('pen');
+        await renderEditorPage(1);
+      } catch (err) {
+        console.error(err);
+        showToast('Could not open PDF for editing.', 'error');
+      }
+    }
+
+    async function renderEditorPage(pageNum) {
+      const ed = state.editor;
+      if (!ed.pdfDocJs) return;
+      ed.currentPage = Math.max(1, Math.min(ed.totalPages, pageNum));
+      const page = await ed.pdfDocJs.getPage(ed.currentPage);
+      const viewport = page.getViewport({ scale: 1.6 });
+
+      const pdfCanvas = $('edPdfCanvas');
+      pdfCanvas.width = viewport.width;
+      pdfCanvas.height = viewport.height;
+      const pCtx = pdfCanvas.getContext('2d');
+      pCtx.fillStyle = '#ffffff';
+      pCtx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+      await page.render({ canvasContext: pCtx, viewport }).promise;
+
+      const ov = $('edOverlayCanvas');
+      ov.width = viewport.width;
+      ov.height = viewport.height;
+      await drawAnnotationList(ov.getContext('2d'), ed.annotations[ed.currentPage] || [], ov.width, ov.height);
+
+      $('edPageInfo').textContent = `Page ${ed.currentPage} / ${ed.totalPages}`;
+      $('edPrevPage').disabled = ed.currentPage <= 1;
+      $('edNextPage').disabled = ed.currentPage >= ed.totalPages;
+    }
+
+    async function exportEditedPdf() {
+      const ed = state.editor;
+      if (!ed.bytes || !window.PDFLib) return;
+      const btn = $('edDownloadBtn');
+      setButtonBusy(btn, true, 'Saving PDF...');
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        const { PDFDocument, degrees } = window.PDFLib;
+        const doc = await PDFDocument.load(ed.bytes);
+        const pages = doc.getPages();
+
+        for (let i = 0; i < pages.length; i++) {
+          const pNum = i + 1;
+          const list = ed.annotations[pNum];
+          if (!list || list.length === 0) continue;
+
+          const pdfPage = pages[i];
+          const { width, height } = pdfPage.getSize();
+          const rot = ((pdfPage.getRotation().angle || 0) % 360 + 360) % 360;
+          const visualW = (rot === 90 || rot === 270) ? height : width;
+          const visualH = (rot === 90 || rot === 270) ? width : height;
+
+          const c = document.createElement('canvas');
+          const scale = Math.min(2.5, 1600 / visualW);
+          c.width = Math.round(visualW * scale);
+          c.height = Math.round(visualH * scale);
+          await drawAnnotationList(c.getContext('2d'), list, c.width, c.height);
+
+          const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+          const pngBytes = new Uint8Array(await blob.arrayBuffer());
+          const embedded = await doc.embedPng(pngBytes);
+
+          if (rot === 90) {
+            pdfPage.drawImage(embedded, { x: width, y: 0, width: height, height: width, rotate: degrees(90) });
+          } else if (rot === 180) {
+            pdfPage.drawImage(embedded, { x: width, y: height, width, height, rotate: degrees(180) });
+          } else if (rot === 270) {
+            pdfPage.drawImage(embedded, { x: 0, y: height, width: height, height: width, rotate: degrees(270) });
+          } else {
+            pdfPage.drawImage(embedded, { x: 0, y: 0, width, height });
+          }
+        }
+
+        const outBytes = await doc.save();
+        triggerDownload(new Blob([outBytes], { type: 'application/pdf' }), `${safeName(ed.fileName, 'document')}-edited.pdf`);
+        showToast(currentLang === 'ml' ? 'എഡിറ്റ് ചെയ്ത PDF ഡൗൺലോഡ് ചെയ്തു!' : 'Edited PDF saved and downloaded!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Could not export edited PDF.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 9C. COMPRESS PDF
+    // =========================================================
+    async function loadCompressFile(files) {
+      const file = files.find((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (!file) {
+        showToast('Please select a valid PDF file.', 'error');
+        return;
+      }
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const pdfDoc = await ensurePdfJsReady().getDocument({ data: bytes.slice(0) }).promise;
+        state.compFile = { name: file.name, bytes, size: file.size, pageCount: pdfDoc.numPages };
+        state.compResultBlob = null;
+        $('compFileName').textContent = file.name;
+        $('compOrigMeta').textContent = `${formatBytes(file.size)} • ${pdfDoc.numPages} page${pdfDoc.numPages === 1 ? '' : 's'}`;
+        $('compControls').classList.remove('hidden');
+        $('compClearBtn').classList.remove('hidden');
+        $('compResultCard').classList.add('hidden');
+        $('compProgressWrap').classList.add('hidden');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not read PDF file.', 'error');
+      }
+    }
+
+    async function compressPdf() {
+      if (!state.compFile || !window.jspdf) return;
+      const btn = $('compBtn');
+      setButtonBusy(btn, true, 'Compressing...');
+      $('compProgressWrap').classList.remove('hidden');
+      $('compResultCard').classList.add('hidden');
+
+      const levels = {
+        extreme: { scale: 0.95, quality: 0.42 },
+        recommended: { scale: 1.3, quality: 0.62 },
+        high: { scale: 1.65, quality: 0.8 },
+      };
+      const cfg = levels[state.compLevel] || levels.recommended;
+      const grayscale = $('compGrayscale').checked;
+
+      try {
+        const pdfDoc = await ensurePdfJsReady().getDocument({ data: state.compFile.bytes.slice(0) }).promise;
+        const { jsPDF } = window.jspdf;
+        let outPdf = null;
+
+        for (let p = 1; p <= pdfDoc.numPages; p++) {
+          const pct = Math.round(((p - 1) / pdfDoc.numPages) * 100);
+          $('compProgressText').textContent = `Compressing page ${p} / ${pdfDoc.numPages}...`;
+          $('compProgressPct').textContent = `${pct}%`;
+          $('compProgressBar').style.width = `${pct}%`;
+
+          const page = await pdfDoc.getPage(p);
+          const origVp = page.getViewport({ scale: 1 });
+          const mmW = origVp.width * 0.352778;
+          const mmH = origVp.height * 0.352778;
+          const orient = mmW > mmH ? 'landscape' : 'portrait';
+
+          const vp = page.getViewport({ scale: cfg.scale });
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+          if (grayscale) {
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              d[i] = d[i + 1] = d[i + 2] = lum;
+            }
+            ctx.putImageData(imgData, 0, 0);
+          }
+
+          const jpegData = canvas.toDataURL('image/jpeg', cfg.quality);
+          if (p === 1) outPdf = new jsPDF({ orientation: orient, unit: 'mm', format: [mmW, mmH] });
+          else outPdf.addPage([mmW, mmH], orient);
+          outPdf.addImage(jpegData, 'JPEG', 0, 0, mmW, mmH, undefined, 'FAST');
+        }
+
+        const outBlob = outPdf.output('blob');
+        const outName = `${safeName(state.compFile.name, 'document')}-compressed.pdf`;
+        state.compResultBlob = outBlob;
+        state.compResultName = outName;
+
+        const savedPct = Math.round((1 - outBlob.size / state.compFile.size) * 100);
+        $('compProgressBar').style.width = '100%';
+        $('compProgressPct').textContent = '100%';
+        $('compProgressText').textContent = 'Done!';
+        $('compResultTitle').textContent = savedPct > 0 ? `Saved ${savedPct}% file size!` : 'File processed (already compact)';
+        $('compResultStats').textContent = `${formatBytes(state.compFile.size)} → ${formatBytes(outBlob.size)}`;
+        $('compResultCard').classList.remove('hidden');
+
+        triggerDownload(outBlob, outName);
+        showToast(savedPct > 0 ? `Compressed by ${savedPct}%!` : 'Compressed PDF downloaded!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Compression failed.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 9D. ORGANIZE PAGES
+    // =========================================================
+    async function loadOrganizeFile(files) {
+      const file = files.find((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (!file) {
+        showToast('Please select a valid PDF file.', 'error');
+        return;
+      }
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const pdfDoc = await ensurePdfJsReady().getDocument({ data: bytes.slice(0) }).promise;
+        state.orgFile = { name: file.name, bytes, pages: [] };
+        $('orgControls').classList.remove('hidden');
+        $('orgClearBtn').classList.remove('hidden');
+        $('orgGrid').innerHTML = '';
+        $('orgStatus').textContent = `Loading ${pdfDoc.numPages} page thumbnails...`;
+
+        for (let p = 1; p <= pdfDoc.numPages; p++) {
+          const page = await pdfDoc.getPage(p);
+          const vp = page.getViewport({ scale: 0.4 });
+          const c = document.createElement('canvas');
+          c.width = vp.width;
+          c.height = vp.height;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          state.orgFile.pages.push({ origIndex: p - 1, origNum: p, thumbUrl: c.toDataURL('image/jpeg', 0.72), rotation: 0, deleted: false });
+        }
+        renderOrganizeGrid();
+      } catch (err) {
+        console.error(err);
+        showToast('Could not load PDF pages.', 'error');
+      }
+    }
+
+    function renderOrganizeGrid() {
+      const grid = $('orgGrid');
+      grid.innerHTML = '';
+      if (!state.orgFile) return;
+      const activeCount = state.orgFile.pages.filter((p) => !p.deleted).length;
+      $('orgStatus').textContent = `${state.orgFile.name} • Keeping ${activeCount} of ${state.orgFile.pages.length} pages`;
+
+      state.orgFile.pages.forEach((pg, idx) => {
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border p-2 transition ${pg.deleted ? 'border-rose-300 bg-rose-50/70 opacity-60 dark:border-rose-800 dark:bg-rose-950/40' : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800'}`;
+        card.innerHTML = `
+          <div class="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-white p-1 dark:bg-slate-900">
+            <img src="${pg.thumbUrl}" alt="Page ${pg.origNum}" style="transform: rotate(${pg.rotation}deg);" class="max-h-full max-w-full rounded transition-transform duration-200" />
+            <span class="absolute left-1.5 top-1.5 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-bold text-white">#${pg.origNum}</span>
+            ${pg.deleted ? '<span class="absolute rounded-lg bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">DELETED</span>' : ''}
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-1">
+            <button type="button" data-org-act="left" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} class="rounded-lg bg-white px-2 py-1 text-xs font-bold shadow-sm disabled:opacity-30 dark:bg-slate-900">←</button>
+            <button type="button" data-org-act="rot" data-idx="${idx}" class="rounded-lg bg-white px-2 py-1 text-xs font-bold shadow-sm dark:bg-slate-900">↻</button>
+            <button type="button" data-org-act="del" data-idx="${idx}" class="rounded-lg ${pg.deleted ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'} px-2 py-1 text-xs font-bold shadow-sm">${pg.deleted ? '↩' : '✕'}</button>
+            <button type="button" data-org-act="right" data-idx="${idx}" ${idx === state.orgFile.pages.length - 1 ? 'disabled' : ''} class="rounded-lg bg-white px-2 py-1 text-xs font-bold shadow-sm disabled:opacity-30 dark:bg-slate-900">→</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('button[data-org-act]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const i = Number(b.dataset.idx);
+          const act = b.dataset.orgAct;
+          const arr = state.orgFile.pages;
+          if (act === 'left' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+          else if (act === 'right' && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+          else if (act === 'rot') arr[i].rotation = (arr[i].rotation + 90) % 360;
+          else if (act === 'del') arr[i].deleted = !arr[i].deleted;
+          renderOrganizeGrid();
+        });
+      });
+    }
+
+    async function saveOrganizedPdf() {
+      if (!state.orgFile || !window.PDFLib) return;
+      const keep = state.orgFile.pages.filter((p) => !p.deleted);
+      if (keep.length === 0) {
+        showToast('At least one page must be kept.', 'error');
+        return;
+      }
+      const btn = $('orgSaveBtn');
+      setButtonBusy(btn, true, 'Saving...');
+      try {
+        const { PDFDocument, degrees } = window.PDFLib;
+        const src = await PDFDocument.load(state.orgFile.bytes);
+        const out = await PDFDocument.create();
+        for (const item of keep) {
+          const [pg] = await out.copyPages(src, [item.origIndex]);
+          if (item.rotation) {
+            const cur = pg.getRotation().angle || 0;
+            pg.setRotation(degrees((cur + item.rotation) % 360));
+          }
+          out.addPage(pg);
+        }
+        const bytes = await out.save();
+        triggerDownload(new Blob([bytes], { type: 'application/pdf' }), `${safeName(state.orgFile.name, 'document')}-organized.pdf`);
+        showToast('Organized PDF saved and downloaded!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not save organized PDF.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 9E. WATERMARK & PAGE NUMBERS
+    // =========================================================
+    async function loadWatermarkFile(files) {
+      if (!window.PDFLib) {
+        showToast('PDF engine is still loading. Please retry.', 'error');
+        return;
+      }
+      const file = files.find((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (!file) {
+        showToast('Please select a valid PDF file.', 'error');
+        return;
+      }
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const doc = await window.PDFLib.PDFDocument.load(bytes);
+        state.wmFile = { name: file.name, bytes, pageCount: doc.getPageCount() };
+        $('wmFileName').textContent = file.name;
+        $('wmPageCount').textContent = `${doc.getPageCount()} pages`;
+        $('wmControls').classList.remove('hidden');
+        $('wmClearBtn').classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not read PDF file.', 'error');
+      }
+    }
+
+    async function applyWatermarkPdf() {
+      if (!state.wmFile || !window.PDFLib) return;
+      const wmText = $('wmText').value.trim();
+      const addNums = $('wmNumbersEnable').checked;
+      if (!wmText && !addNums) {
+        showToast('Enter watermark text or enable page numbers.', 'error');
+        return;
+      }
+      const btn = $('wmApplyBtn');
+      setButtonBusy(btn, true, 'Applying...');
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        const { PDFDocument, degrees } = window.PDFLib;
+        const doc = await PDFDocument.load(state.wmFile.bytes);
+        const pages = doc.getPages();
+        const total = pages.length;
+
+        const opacity = Number($('wmOpacity').value) / 100;
+        const color = $('wmColor').value;
+        const fontSize = Number($('wmFontSize').value);
+        const angleRad = (Number($('wmAngle').value) * Math.PI) / 180;
+        const layout = $('wmLayout').value;
+        const numPos = $('wmNumPos').value;
+        const numFmt = $('wmNumFmt').value;
+
+        for (let i = 0; i < total; i++) {
+          const pg = pages[i];
+          const { width, height } = pg.getSize();
+          const rot = ((pg.getRotation().angle || 0) % 360 + 360) % 360;
+          const vW = (rot === 90 || rot === 270) ? height : width;
+          const vH = (rot === 90 || rot === 270) ? width : height;
+
+          const scale = 2;
+          const c = document.createElement('canvas');
+          c.width = Math.round(vW * scale);
+          c.height = Math.round(vH * scale);
+          const ctx = c.getContext('2d');
+
+          if (wmText) {
+            ctx.save();
+            ctx.globalAlpha = opacity;
+            ctx.fillStyle = color;
+            ctx.font = `700 ${Math.round(fontSize * scale)}px "Noto Sans Malayalam", "Inter", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (layout === 'center') {
+              ctx.translate(c.width / 2, c.height / 2);
+              ctx.rotate(angleRad);
+              ctx.fillText(wmText, 0, 0);
+            } else {
+              const stepX = Math.max(240, fontSize * 6.2) * scale;
+              const stepY = Math.max(200, fontSize * 4.5) * scale;
+              for (let y = stepY * 0.4; y < c.height + stepY; y += stepY) {
+                for (let x = stepX * 0.3; x < c.width + stepX; x += stepX) {
+                  ctx.save();
+                  ctx.translate(x, y);
+                  ctx.rotate(angleRad);
+                  ctx.fillText(wmText, 0, 0);
+                  ctx.restore();
+                }
+              }
+            }
+            ctx.restore();
+          }
+
+          if (addNums) {
+            const label = numFmt === 'page_of' ? `Page ${i + 1} of ${total}` : numFmt === 'slash' ? `${i + 1} / ${total}` : `${i + 1}`;
+            ctx.save();
+            ctx.fillStyle = '#334155';
+            ctx.font = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
+            const padX = 28 * scale;
+            const padY = 20 * scale;
+            if (numPos === 'bottom-center') {
+              ctx.textAlign = 'center';
+              ctx.fillText(label, c.width / 2, c.height - padY);
+            } else if (numPos === 'bottom-right') {
+              ctx.textAlign = 'right';
+              ctx.fillText(label, c.width - padX, c.height - padY);
+            } else {
+              ctx.textAlign = 'right';
+              ctx.fillText(label, c.width - padX, padY);
+            }
+            ctx.restore();
+          }
+
+          const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+          const imgBytes = new Uint8Array(await blob.arrayBuffer());
+          const png = await doc.embedPng(imgBytes);
+          if (rot === 90) pg.drawImage(png, { x: width, y: 0, width: height, height: width, rotate: degrees(90) });
+          else if (rot === 180) pg.drawImage(png, { x: width, y: height, width, height, rotate: degrees(180) });
+          else if (rot === 270) pg.drawImage(png, { x: 0, y: height, width: height, height: width, rotate: degrees(270) });
+          else pg.drawImage(png, { x: 0, y: 0, width, height });
+        }
+
+        const outBytes = await doc.save();
+        triggerDownload(new Blob([outBytes], { type: 'application/pdf' }), `${safeName(state.wmFile.name, 'document')}-watermarked.pdf`);
+        showToast('Watermark / page numbers applied!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Could not apply watermark.', 'error');
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    // =========================================================
+    // 10. INITIALIZATION & EVENT LISTENERS
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      $('yearNow').textContent = new Date().getFullYear();
+
+      // Official Welcome Intro Overlay controls
+      const closeIntro = () => {
+        const ov = $('introOverlay');
+        ov.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+        setTimeout(() => ov.classList.add('hidden'), 420);
+      };
+      $('enterSiteBtn').addEventListener('click', closeIntro);
+      $('replayIntroBtn').addEventListener('click', () => {
+        const ov = $('introOverlay');
+        ov.classList.remove('hidden');
+        requestAnimationFrame(() => ov.classList.remove('opacity-0', 'pointer-events-none', 'scale-95'));
+      });
+      document.addEventListener('keydown', (e) => {
+        if ((e.key === 'Escape' || e.key === 'Enter') && !$('introOverlay').classList.contains('hidden')) {
+          closeIntro();
+        }
+      });
+
+      // Theme & Language toggles
+      const savedTheme = localStorage.getItem('pdfeditor_theme');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+
+      $('themeToggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('pdfeditor_theme', isDark ? 'dark' : 'light');
+      });
+      $('langToggle').addEventListener('click', () => {
+        applyLanguage(currentLang === 'en' ? 'ml' : 'en');
+      });
+
+      // Tool tab selection (Default: PDF Editor)
+      document.querySelectorAll('.tool-tab').forEach((btn) => {
+        btn.addEventListener('click', () => selectTool(btn.dataset.tool));
+      });
+      selectTool('editor');
+
+      // --- Wire Tool 0: PDF Editor ---
+      setupDropzone($('edDropzone'), $('edInput'), loadEditorPdf);
+      $('edClearFileBtn').addEventListener('click', () => {
+        state.editor.bytes = null;
+        state.editor.pdfDocJs = null;
+        state.editor.annotations = {};
+        $('edWorkspace').classList.add('hidden');
+        $('edClearFileBtn').classList.add('hidden');
+      });
+      document.querySelectorAll('.ed-tool-btn').forEach((b) => {
+        b.addEventListener('click', () => setEditorTool(b.dataset.edTool));
+      });
+      $('edColor').addEventListener('input', (e) => { state.editor.color = e.target.value; });
+      $('edSize').addEventListener('input', (e) => {
+        state.editor.size = Number(e.target.value);
+        $('edSizeVal').textContent = e.target.value;
+      });
+      $('edPrevPage').addEventListener('click', () => renderEditorPage(state.editor.currentPage - 1));
+      $('edNextPage').addEventListener('click', () => renderEditorPage(state.editor.currentPage + 1));
+      $('edUndoBtn').addEventListener('click', async () => {
+        const list = state.editor.annotations[state.editor.currentPage];
+        if (list && list.length > 0) {
+          list.pop();
+          const ov = $('edOverlayCanvas');
+          await drawAnnotationList(ov.getContext('2d'), list, ov.width, ov.height);
+        }
+      });
+      $('edClearPageBtn').addEventListener('click', async () => {
+        state.editor.annotations[state.editor.currentPage] = [];
+        const ov = $('edOverlayCanvas');
+        ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
+      });
+      $('edDownloadBtn').addEventListener('click', exportEditedPdf);
+      $('edCancelStampBtn').addEventListener('click', () => {
+        state.editor.pendingImage = null;
+        setEditorTool('pen');
+      });
+      $('edImgOverlayInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            state.editor.pendingImage = { dataUrl: reader.result, aspect: img.naturalWidth / img.naturalHeight || 1 };
+            $('edStampLabel').textContent = 'Tap page to place image';
+            setEditorTool('image');
+            showToast('Image ready! Tap anywhere on the PDF page to place it.', 'info');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      const ov = $('edOverlayCanvas');
+      const getNormPt = (e) => {
+        const r = ov.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+          y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+        };
+      };
+      const pushAnnotation = (obj) => {
+        const p = state.editor.currentPage;
+        if (!state.editor.annotations[p]) state.editor.annotations[p] = [];
+        state.editor.annotations[p].push(obj);
+      };
+
+      ov.addEventListener('pointerdown', async (e) => {
+        if (!state.editor.pdfDocJs) return;
+        e.preventDefault();
+        ov.setPointerCapture(e.pointerId);
+        const pt = getNormPt(e);
+        const tool = state.editor.tool;
+
+        if (tool === 'text') {
+          const txt = $('edTextValue').value.trim();
+          if (!txt) {
+            showToast('Please type some text in the box first!', 'info');
+            $('edTextValue').focus();
+            return;
+          }
+          pushAnnotation({
+            type: 'text',
+            text: txt,
+            color: state.editor.color,
+            fontRatio: (state.editor.size * 3.5 + 14) / 800,
+            bold: $('edTextBold').checked,
+            x: pt.x,
+            y: pt.y,
+          });
+          await drawAnnotationList(ov.getContext('2d'), state.editor.annotations[state.editor.currentPage], ov.width, ov.height);
+          return;
+        }
+        if (tool === 'image' && state.editor.pendingImage) {
+          const wRatio = Number($('edImgSize').value) / 100;
+          const imgObj = state.editor.pendingImage;
+          pushAnnotation({
+            type: 'image',
+            dataUrl: imgObj.dataUrl,
+            aspect: imgObj.aspect,
+            w: wRatio,
+            x: Math.max(0, pt.x - wRatio / 2),
+            y: Math.max(0, pt.y - (wRatio / imgObj.aspect) * 0.35),
+          });
+          await drawAnnotationList(ov.getContext('2d'), state.editor.annotations[state.editor.currentPage], ov.width, ov.height);
+          return;
+        }
+
+        state.editor.isDrawing = true;
+        if (tool === 'pen' || tool === 'highlight') {
+          state.editor.currentObj = {
+            type: tool,
+            color: state.editor.color,
+            sizeRatio: (tool === 'highlight' ? state.editor.size * 4.5 : state.editor.size * 1.1) / 800,
+            points: [pt],
+          };
+        } else if (tool === 'whiteout' || tool === 'rect') {
+          state.editor.currentObj = {
+            type: tool,
+            color: state.editor.color,
+            sizeRatio: Math.max(2, state.editor.size) / 800,
+            startX: pt.x,
+            startY: pt.y,
+            x: pt.x,
+            y: pt.y,
+            w: 0,
+            h: 0,
+          };
+        }
+      });
+
+      ov.addEventListener('pointermove', (e) => {
+        if (!state.editor.isDrawing || !state.editor.currentObj) return;
+        e.preventDefault();
+        const pt = getNormPt(e);
+        const obj = state.editor.currentObj;
+        if (obj.type === 'pen' || obj.type === 'highlight') {
+          obj.points.push(pt);
+        } else if (obj.type === 'whiteout' || obj.type === 'rect') {
+          obj.x = Math.min(obj.startX, pt.x);
+          obj.y = Math.min(obj.startY, pt.y);
+          obj.w = Math.abs(pt.x - obj.startX);
+          obj.h = Math.abs(pt.y - obj.startY);
+        }
+        drawAnnotationList(ov.getContext('2d'), state.editor.annotations[state.editor.currentPage] || [], ov.width, ov.height, obj);
+      });
+
+      const finishDraw = () => {
+        if (!state.editor.isDrawing || !state.editor.currentObj) return;
+        const obj = state.editor.currentObj;
+        state.editor.isDrawing = false;
+        state.editor.currentObj = null;
+        if ((obj.type === 'whiteout' || obj.type === 'rect') && obj.w < 0.005 && obj.h < 0.005) return;
+        pushAnnotation(obj);
+        drawAnnotationList(ov.getContext('2d'), state.editor.annotations[state.editor.currentPage], ov.width, ov.height);
+      };
+      ov.addEventListener('pointerup', finishDraw);
+      ov.addEventListener('pointercancel', finishDraw);
+
+      // --- Signature Pad Modal ---
+      const sigCanvas = $('sigCanvas');
+      let sigDrawing = false;
+      const sigCtx = sigCanvas.getContext('2d');
+      const initSigCanvas = () => {
+        sigCanvas.width = 480;
+        sigCanvas.height = 200;
+        sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      };
+      const getSigPt = (e) => {
+        const r = sigCanvas.getBoundingClientRect();
+        return {
+          x: ((e.clientX - r.left) / r.width) * sigCanvas.width,
+          y: ((e.clientY - r.top) / r.height) * sigCanvas.height,
+        };
+      };
+      $('edOpenSignBtn').addEventListener('click', () => {
+        initSigCanvas();
+        $('sigModal').classList.remove('hidden');
+        $('sigModal').classList.add('flex');
+      });
+      $('sigCloseBtn').addEventListener('click', () => {
+        $('sigModal').classList.add('hidden');
+        $('sigModal').classList.remove('flex');
+      });
+      $('sigClearBtn').addEventListener('click', () => sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height));
+      sigCanvas.addEventListener('pointerdown', (e) => {
+        sigDrawing = true;
+        sigCanvas.setPointerCapture(e.pointerId);
+        const pt = getSigPt(e);
+        sigCtx.beginPath();
+        sigCtx.strokeStyle = $('sigColor').value;
+        sigCtx.lineWidth = 4;
+        sigCtx.lineCap = 'round';
+        sigCtx.lineJoin = 'round';
+        sigCtx.moveTo(pt.x, pt.y);
+      });
+      sigCanvas.addEventListener('pointermove', (e) => {
+        if (!sigDrawing) return;
+        const pt = getSigPt(e);
+        sigCtx.lineTo(pt.x, pt.y);
+        sigCtx.stroke();
+      });
+      const stopSigDraw = () => { sigDrawing = false; };
+      sigCanvas.addEventListener('pointerup', stopSigDraw);
+      sigCanvas.addEventListener('pointercancel', stopSigDraw);
+      $('sigUseBtn').addEventListener('click', () => {
+        state.editor.pendingImage = { dataUrl: sigCanvas.toDataURL('image/png'), aspect: sigCanvas.width / sigCanvas.height };
+        $('sigModal').classList.add('hidden');
+        $('sigModal').classList.remove('flex');
+        $('edStampLabel').textContent = 'Tap page to place signature';
+        setEditorTool('image');
+        showToast('Signature ready! Tap anywhere on the PDF to sign.', 'success');
+      });
+
+      // --- Wire Tool 1: Images to PDF ---
+      setupDropzone($('imgDropzone'), $('imgInput'), addImageFiles);
+      $('imgConvertBtn').addEventListener('click', convertImagesToPdf);
+      $('imgClearBtn').addEventListener('click', () => {
+        state.images.forEach((i) => URL.revokeObjectURL(i.url));
+        state.images = [];
+        renderImageGrid();
+      });
+
+      // --- Wire Tool 2: PDF to Images ---
+      setupDropzone($('p2iDropzone'), $('p2iInput'), loadPdfForImages);
+      $('p2iConvertBtn').addEventListener('click', renderPdfToImages);
+      $('p2iZipBtn').addEventListener('click', downloadAllAsZip);
+      $('p2iClearBtn').addEventListener('click', () => {
+        state.p2iFile = null;
+        state.p2iRendered = [];
+        $('p2iControls').classList.add('hidden');
+        $('p2iClearBtn').classList.add('hidden');
+        $('p2iPreviewGrid').innerHTML = '';
+        $('p2iResultBar').classList.add('hidden');
+        $('p2iResultBar').classList.remove('flex');
+      });
+
+      // --- Wire Tool 3: Merge PDFs ---
+      setupDropzone($('mergeDropzone'), $('mergeInput'), addMergeFiles);
+      $('mergeBtn').addEventListener('click', mergePdfs);
+      $('mergeClearBtn').addEventListener('click', () => {
+        state.mergeFiles = [];
+        renderMergeList();
+      });
+
+      // --- Wire Tool 4: Split PDF (All Options) ---
+      setupDropzone($('splitDropzone'), $('splitInput'), loadSplitFile);
+      $('splitBtn').addEventListener('click', extractPages);
+      $('splitClearBtn').addEventListener('click', () => {
+        state.splitFile = null;
+        $('splitControls').classList.add('hidden');
+        $('splitClearBtn').classList.add('hidden');
+      });
+      document.querySelectorAll('.split-mode-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.splitMode = b.dataset.splitMode;
+          document.querySelectorAll('.split-mode-btn').forEach((btn) => {
+            const active = btn === b;
+            btn.classList.toggle('border-amber-500', active);
+            btn.classList.toggle('bg-amber-50', active);
+            btn.classList.toggle('text-amber-800', active);
+            btn.classList.toggle('dark:bg-amber-950/60', active);
+            btn.classList.toggle('dark:text-amber-200', active);
+            btn.classList.toggle('border-slate-200', !active);
+            btn.classList.toggle('bg-white', !active);
+            btn.classList.toggle('text-slate-700', !active);
+            btn.classList.toggle('dark:border-slate-700', !active);
+            btn.classList.toggle('dark:bg-slate-900', !active);
+            btn.classList.toggle('dark:text-slate-300', !active);
+          });
+          $('splitRangeWrap').classList.toggle('hidden', state.splitMode === 'every' || state.splitMode === 'groups');
+          $('splitEveryHint').classList.toggle('hidden', state.splitMode !== 'every');
+          $('splitGroupsWrap').classList.toggle('hidden', state.splitMode !== 'groups');
+          $('splitInputLabel').textContent = state.splitMode === 'remove'
+            ? 'Pages to REMOVE (e.g., 2, 4 — all other pages stay)'
+            : 'Pages to EXTRACT (e.g., 1-3, 5, 7)';
+          $('splitBtnLabel').textContent = state.splitMode === 'every'
+            ? 'Split All Pages (ZIP)'
+            : state.splitMode === 'groups'
+              ? 'Split Groups (ZIP)'
+              : state.splitMode === 'remove'
+                ? 'Remove & Download PDF'
+                : 'Extract & Download PDF';
+        });
+      });
+      $('splitApplyEveryN').addEventListener('click', () => {
+        if (!state.splitFile) return;
+        const n = Math.max(1, parseInt($('splitEveryN').value, 10) || 1);
+        const total = state.splitFile.pageCount;
+        const parts = [];
+        for (let start = 1; start <= total; start += n) {
+          const end = Math.min(total, start + n - 1);
+          parts.push(start === end ? `${start}` : `${start}-${end}`);
+        }
+        $('splitGroupsInput').value = parts.join('; ');
+      });
+      document.querySelectorAll('[data-split-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!state.splitFile) return;
+          const n = state.splitFile.pageCount;
+          const preset = btn.dataset.splitPreset;
+          if (preset === 'first') $('splitRangeInput').value = '1';
+          else if (preset === 'last') $('splitRangeInput').value = String(n);
+          else if (preset === 'odd') {
+            $('splitRangeInput').value = Array.from({ length: n }, (_, i) => i + 1).filter((p) => p % 2 === 1).join(', ');
+          } else if (preset === 'even') {
+            const evens = Array.from({ length: n }, (_, i) => i + 1).filter((p) => p % 2 === 0);
+            $('splitRangeInput').value = evens.length ? evens.join(', ') : '1';
+          }
+        });
+      });
+
+      // --- Wire Tool 5: Text to PDF ---
+      $('txtBody').addEventListener('input', () => {
+        $('txtCharCount').textContent = `${$('txtBody').value.length} characters`;
+      });
+      $('txtFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          $('txtBody').value = text;
+          if (!$('txtTitle').value.trim()) {
+            $('txtTitle').value = file.name.replace(/\.(txt|md)$/i, '');
+          }
+          $('txtCharCount').textContent = `${text.length} characters`;
+          showToast(`Loaded "${file.name}"`, 'success');
+        } catch (err) {
+          showToast('Could not read text file.', 'error');
+        }
+        e.target.value = '';
+      });
+      $('txtConvertBtn').addEventListener('click', convertTextToPdf);
+
+      // --- Wire Tool 6: Rotate PDF ---
+      setupDropzone($('rotDropzone'), $('rotInput'), loadRotateFile);
+      $('rotBtn').addEventListener('click', rotatePdf);
+      $('rotClearBtn').addEventListener('click', () => {
+        state.rotFile = null;
+        $('rotControls').classList.add('hidden');
+        $('rotClearBtn').classList.add('hidden');
+      });
+      document.querySelectorAll('.rot-angle-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.rotAngle = Number(btn.dataset.angle);
+          document.querySelectorAll('.rot-angle-btn').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('border-violet-500', active);
+            b.classList.toggle('bg-violet-50', active);
+            b.classList.toggle('text-violet-700', active);
+            b.classList.toggle('dark:bg-violet-950/50', active);
+            b.classList.toggle('dark:text-violet-300', active);
+            b.classList.toggle('border-slate-200', !active);
+            b.classList.toggle('bg-white', !active);
+            b.classList.toggle('text-slate-700', !active);
+            b.classList.toggle('dark:border-slate-700', !active);
+            b.classList.toggle('dark:bg-slate-900', !active);
+            b.classList.toggle('dark:text-slate-300', !active);
+          });
+        });
+      });
+
+      // --- Wire Tool 7: Compress PDF ---
+      setupDropzone($('compDropzone'), $('compInput'), loadCompressFile);
+      $('compBtn').addEventListener('click', compressPdf);
+      $('compDownloadAgainBtn').addEventListener('click', () => {
+        if (state.compResultBlob) triggerDownload(state.compResultBlob, state.compResultName);
+      });
+      $('compClearBtn').addEventListener('click', () => {
+        state.compFile = null;
+        $('compControls').classList.add('hidden');
+        $('compClearBtn').classList.add('hidden');
+      });
+      document.querySelectorAll('.comp-level-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.compLevel = b.dataset.compLevel;
+          document.querySelectorAll('.comp-level-btn').forEach((btn) => {
+            const active = btn === b;
+            btn.classList.toggle('border-teal-500', active);
+            btn.classList.toggle('bg-teal-50', active);
+            btn.classList.toggle('dark:bg-teal-950/50', active);
+            btn.classList.toggle('border-slate-200', !active);
+            btn.classList.toggle('bg-white', !active);
+            btn.classList.toggle('dark:border-slate-700', !active);
+            btn.classList.toggle('dark:bg-slate-900', !active);
+          });
+        });
+      });
+
+      // --- Wire Tool 8: Organize Pages ---
+      setupDropzone($('orgDropzone'), $('orgInput'), loadOrganizeFile);
+      $('orgSaveBtn').addEventListener('click', saveOrganizedPdf);
+      $('orgClearBtn').addEventListener('click', () => {
+        state.orgFile = null;
+        $('orgControls').classList.add('hidden');
+        $('orgClearBtn').classList.add('hidden');
+        $('orgGrid').innerHTML = '';
+      });
+
+      // --- Wire Tool 9: Watermark & Page Numbers ---
+      setupDropzone($('wmDropzone'), $('wmInput'), loadWatermarkFile);
+      $('wmOpacity').addEventListener('input', (e) => { $('wmOpacityVal').textContent = `${e.target.value}%`; });
+      $('wmApplyBtn').addEventListener('click', applyWatermarkPdf);
+      $('wmClearBtn').addEventListener('click', () => {
+        state.wmFile = null;
+        $('wmControls').classList.add('hidden');
+        $('wmClearBtn').classList.add('hidden');
+      });
+    });
+  </script>
+</body>
+</html>
+```
